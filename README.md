@@ -1,0 +1,82 @@
+# AI Helpdesk Assistant
+
+A permission-aware ticket intelligence layer for assigned IT Support employees. The
+existing ERP/helpdesk remains the system of record; this application only reads
+authorized ticket context, investigates with cited evidence, and prepares an
+employee-approved closure.
+
+> **Status: v0.1.0 — local prototype.** Authentication is a clearly labelled
+> development shim, the datastore is SQLite, retrieval is a lexical baseline, and
+> the ERP is a deterministic mock connector. See [PROJECT_PLAN.md](PROJECT_PLAN.md)
+> for the full proposal and [docs/discovery-report.md](docs/discovery-report.md)
+> for what is verified versus still unknown.
+
+## What works today
+
+- Authorized ticket queue and detail views with provenance and freshness badges.
+- Deterministic mock ERP connector with declared read/modify capabilities.
+- Legacy CSV/TSV/XLSX/XLS import with row-level validation, quarantine, and
+  idempotent re-imports.
+- Local lexical search with authorization filtering, same-user-first ordering,
+  ranked evidence cards, and logged ranking features.
+- Investigation state machine with attempted/failed step memory and an explicit
+  approval gate for modifying actions.
+- Local-first model gateway stub; cloud routing is disabled by default.
+- Exact three-section closure draft, employee review/edit, and manual export.
+- Append-only audit events with correlation IDs.
+- Next.js investigation console with keyboard-accessible navigation.
+
+## Quickstart
+
+```bash
+python -m venv .venv
+. .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+# API (SQLite dev database is created and seeded on first run)
+uvicorn apps.api.app.main:app --reload --port 8000
+
+# Web
+cd apps/web
+npm install
+npm run dev                   # http://localhost:3000
+```
+
+Open `http://localhost:3000`. The development identity switcher in the header
+lets you act as `kidus` (employee), `maya` (employee, different assignment), or
+`admin` (support lead). Every API request carries `X-Demo-User`; the real
+Microsoft 365 OIDC flow replaces this after discovery.
+
+## Tests
+
+```bash
+pytest tests apps/api/tests -q                     # backend + contract/security
+cd apps/web && npm test -- --run                   # component tests
+cd apps/web && npm run build                       # type + production build
+```
+
+## Layout
+
+| Path | Purpose |
+| --- | --- |
+| `apps/api` | FastAPI service, auth guards, routers |
+| `apps/web` | Next.js investigation console |
+| `packages/contracts` | Shared Pydantic request/response schemas |
+| `packages/policy` | RBAC matrix, routing and freshness policy |
+| `services/*` | Ingestion, investigation, retrieval, connectors, model gateway |
+| `db/migrations` | SQL migration baseline (SQLite dev, PostgreSQL target) |
+| `docs` | Discovery report, ADRs, design notes, runbooks |
+| `tests` | Unit, integration, contract, security, evaluation suites |
+
+## Safety boundaries
+
+No passwords, cookies, tokens, or MFA material are read or stored. Browser
+integration and official ERP API work are deliberately deferred until company
+policy and ERP behavior are verified. Modifying actions cannot run without an
+explicit employee approval record, and closure submission is unavailable in the
+mock connector — the app exports a manual-entry draft instead.
+
+## License
+
+Internal prototype. Not for production use until the Phase 5/6 acceptance
+criteria in the project plan are met.
