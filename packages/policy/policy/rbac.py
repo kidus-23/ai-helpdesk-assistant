@@ -73,6 +73,14 @@ def permits(roles: list[str], permission: Permission) -> bool:
     return any(permission in _ROLE_PERMISSIONS.get(role, frozenset()) for role in roles)
 
 
+def permissions_for(roles: list[str]) -> list[str]:
+    """Return the effective, deduplicated permission names for a role set."""
+    granted: set[str] = set()
+    for role in roles:
+        granted.update(item for item in _ROLE_PERMISSIONS.get(role, frozenset()))
+    return sorted(granted)
+
+
 def require(roles: list[str], permission: Permission) -> None:
     """Raise PermissionError when the permission is not granted."""
     if not permits(roles, permission):
