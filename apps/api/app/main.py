@@ -19,7 +19,7 @@ from .errors import (
     http_error_handler,
     validation_error_handler,
 )
-from .routers import me
+from .routers import me, tickets
 
 settings = get_settings()
 
@@ -64,3 +64,4 @@ def health():
 
 
 app.include_router(me.router, prefix="/api/v1")
+app.include_router(tickets.router, prefix="/api/v1")

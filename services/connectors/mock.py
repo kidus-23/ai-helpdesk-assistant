@@ -272,7 +272,8 @@ class MockERPConnector:
         subject = scope.get("subject")
         teams = set(scope.get("teams", []))
         if subject is None and not teams:
-            matches = list(self._tickets)
+            matches = list(self._tickets[start:])
+            return TicketPage(items=matches, next_cursor=None)
         else:
             matches = [
                 ticket
