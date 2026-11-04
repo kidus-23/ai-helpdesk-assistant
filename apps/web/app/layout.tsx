@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import "./globals.css";
+import { AppHeader } from "@/components/AppHeader";
+import { IdentityProvider } from "@/components/IdentityProvider";
+
+export const metadata: Metadata = {
+  title: "Helpdesk Assistant",
+  description: "Permission-aware investigation console for assigned IT support work",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en">
+      <body>
+        <IdentityProvider>
+          <div className="hd-shell">
+            <AppHeader />
+            {children}
+          </div>
+        </IdentityProvider>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { DEMO_USERS, useIdentity } from "./IdentityProvider";
+
+const LINKS = [{ href: "/tickets", label: "Tickets" }];
+
+export function AppHeader() {
+  const pathname = usePathname();
+  const { user, setUser } = useIdentity();
+
+  return (
+    <header className="hd-header">
+      <div className="hd-mark">
+        <span className="hd-mark-glyph" aria-hidden="true" />
+        <span>Helpdesk Assistant</span>
+      </div>
+      <nav className="hd-nav" aria-label="Primary">
+        {LINKS.map((link) => (
+          <Link
+            key={link.href}
+            href={link.href}
+            data-active={pathname.startsWith(link.href)}
+          >
+            {link.label}
+          </Link>
+        ))}
+      </nav>
+      <div className="hd-header-right">
+        <span className="hd-mono">v0.1.0 · local_sensitive</span>
+        <div className="hd-identity">
+          <label htmlFor="identity-select">Acting as</label>
+          <select
+            id="identity-select"
+            value={user}
+            onChange={(event) => setUser(event.target.value)}
+          >
+            {DEMO_USERS.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+    </header>
+  );
+}
