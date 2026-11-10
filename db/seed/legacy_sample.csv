@@ -1,0 +1,4 @@
+Ticket ID,Subject,Description,Status,Priority,Assigned To,Team,Updated,Solution,Outcome,Legacy Notes
+LEG-2001,Legacy VPN DNS failure,DNS lookups fail while the VPN is connected,resolved,high,kidus,it-support,2026-09-12 09:00,Added the internal DNS suffix to the VPN profile,success,from spreadsheet tab 2
+LEG-2002,Legacy printer driver mismatch,Print queue stuck after driver rollout,assigned,low,kidus,it-support,2026-09-10 11:30,,neutral,from spreadsheet tab 2
+LEG-2003,Unassigned ticket with no owner,No owner recorded in the export,assigned,medium,,,2026-09-01 08:00,,neutral,needs ACL review
