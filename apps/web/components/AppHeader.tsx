@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DEMO_USERS, useIdentity } from "./IdentityProvider";
 
-const LINKS = [{ href: "/tickets", label: "Tickets" }];
+const LINKS = [
+  { href: "/tickets", label: "Tickets" },
+  { href: "/imports", label: "Imports" },
+];
 
 export function AppHeader() {
   const pathname = usePathname();

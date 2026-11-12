@@ -22,11 +22,12 @@ async function request<T>(
   user: string,
   init?: RequestInit,
 ): Promise<T> {
+  const isForm = typeof FormData !== "undefined" && init?.body instanceof FormData;
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     cache: "no-store",
     headers: {
-      "Content-Type": "application/json",
+      ...(isForm ? {} : { "Content-Type": "application/json" }),
       "X-Demo-User": user,
       ...(init?.headers ?? {}),
     },
@@ -51,4 +52,10 @@ export function apiGet<T>(path: string, user: string): Promise<T> {
 
 export function apiPost<T>(path: string, user: string, body: unknown): Promise<T> {
   return request<T>(path, user, { method: "POST", body: JSON.stringify(body) });
+}
+
+export function apiUpload<T>(path: string, user: string, file: File): Promise<T> {
+  const form = new FormData();
+  form.append("file", file);
+  return request<T>(path, user, { method: "POST", body: form });
 }

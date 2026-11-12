@@ -59,6 +59,19 @@ export interface Principal {
   auth_mode: "oidc" | "development";
 }
 
+export interface ImportReport {
+  run_id: string;
+  filename: string;
+  fingerprint: string;
+  parser_version: string;
+  rows_seen: number;
+  rows_imported: number;
+  rows_updated: number;
+  rows_skipped: number;
+  rows_quarantined: number;
+  errors: string[];
+}
+
 export interface ApiError {
   code: string;
   message: string;
