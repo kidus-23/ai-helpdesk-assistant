@@ -59,6 +59,19 @@ export interface Principal {
   auth_mode: "oidc" | "development";
 }
 
+export interface SyncRun {
+  id: string;
+  connector: string;
+  scope: string;
+  mode: "initial" | "incremental" | "on_demand";
+  status: "queued" | "running" | "completed" | "failed";
+  started_at: string;
+  finished_at: string | null;
+  counts: Record<string, number>;
+  cursor: string | null;
+  error_summary: string | null;
+}
+
 export interface ImportReport {
   run_id: string;
   filename: string;
@@ -85,6 +98,9 @@ export interface EvidenceCard {
   title: string;
   excerpt: string;
   citation_offset: number;
+  source_updated_at: string | null;
+  cached_at: string | null;
+  provenance: Provenance | null;
   success_count: number;
   failure_count: number;
   relevance: number;

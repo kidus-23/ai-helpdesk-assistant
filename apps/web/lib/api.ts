@@ -7,6 +7,7 @@ export class ApiRequestError extends Error {
   code: string;
   correlationId: string;
   status: number;
+  retryGuidance: string | null;
 
   constructor(status: number, payload: ApiError) {
     super(payload.message);
@@ -14,6 +15,7 @@ export class ApiRequestError extends Error {
     this.code = payload.code;
     this.correlationId = payload.correlation_id;
     this.status = status;
+    this.retryGuidance = payload.retry_guidance ?? null;
   }
 }
 

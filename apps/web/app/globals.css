@@ -398,6 +398,32 @@ textarea {
   font-weight: 500;
 }
 
+.hd-evidence {
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+}
+
+.hd-evidence-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.hd-evidence-title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0 0 10px;
+}
+
+.hd-feature-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 14px;
+}
+
 .hd-form-row {
   display: flex;
   align-items: center;

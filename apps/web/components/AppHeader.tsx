@@ -6,6 +6,7 @@ import { DEMO_USERS, useIdentity } from "./IdentityProvider";
 
 const LINKS = [
   { href: "/tickets", label: "Tickets" },
+  { href: "/search", label: "Search" },
   { href: "/imports", label: "Imports" },
 ];
 
