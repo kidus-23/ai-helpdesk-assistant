@@ -16,8 +16,12 @@ from .base import (
 )
 
 
+# One base time per process keeps fixture hashes stable across connector instances.
+FIXTURE_NOW = datetime.now(timezone.utc)
+
+
 def _ago(hours: float) -> datetime:
-    return datetime.now(timezone.utc) - timedelta(hours=hours)
+    return FIXTURE_NOW - timedelta(hours=hours)
 
 
 def _fixtures() -> list[SourceTicket]:
