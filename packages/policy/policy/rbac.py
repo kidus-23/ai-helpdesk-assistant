@@ -33,6 +33,7 @@ _ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             "search:read",
             "investigation:write",
             "action:execute_readonly",
+            "action:execute_modifying",
             "closure:write",
             "closure:approve",
         }
