@@ -1,0 +1,103 @@
+from apps.api.app.errors import AppError
+from services.investigation.tools import execute_tool
+
+
+def _ticket_id(client, source_id="INC-1001"):
+    tickets = client.get("/api/v1/tickets", headers={"X-Demo-User": "kidus"}).json()
+    return next(item["id"] for item in tickets if item["source_ticket_id"] == source_id)
+
+
+def _start(client):
+    return client.post(
+        "/api/v1/investigations",
+        json={
+            "ticket_id": _ticket_id(client),
+            "symptoms": "VPN disconnects after laptop wake with VPN-4042",
+            "environment": "Windows 11, HQ",
+        },
+        headers={"X-Demo-User": "kidus"},
+    ).json()
+
+
+def test_modifying_tool_cannot_run_without_approval_record():
+    try:
+        execute_tool("ticket.update_field", {"field": "status"}, approved=True, approver=None)
+        raise AssertionError("expected AppError")
+    except AppError as exc:
+        assert exc.code == "APPROVAL_REQUIRED"
+
+
+def test_modifying_step_waits_for_approval_and_does_not_execute(client):
+    investigation = _start(client)
+    response = client.post(
+        f"/api/v1/investigations/{investigation['id']}/steps",
+        json={
+            "planned_action": "Change ticket status to resolved",
+            "risk_class": "modifying",
+            "parameters": {"field": "status", "value": "resolved"},
+        },
+        headers={"X-Demo-User": "kidus"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["state"] == "AwaitingApproval"
+    assert body["steps"][-1]["approval_required"] is True
+    assert body["steps"][-1]["outcome"] is None
+
+    approvals = client.get(
+        f"/api/v1/investigations/{investigation['id']}/approvals",
+        headers={"X-Demo-User": "kidus"},
+    ).json()
+    assert len(approvals) == 1
+    assert approvals[0]["decision"] == "pending"
+
+
+def test_approval_then_execution_records_approver(client):
+    investigation = _start(client)
+    client.post(
+        f"/api/v1/investigations/{investigation['id']}/steps",
+        json={
+            "planned_action": "Set priority to high",
+            "risk_class": "modifying",
+            "parameters": {"field": "priority", "value": "high"},
+        },
+        headers={"X-Demo-User": "kidus"},
+    )
+    approval_id = client.get(
+        f"/api/v1/investigations/{investigation['id']}/approvals",
+        headers={"X-Demo-User": "kidus"},
+    ).json()[0]["id"]
+
+    approved = client.post(
+        f"/api/v1/actions/{approval_id}/approval",
+        json={"decision": "approved"},
+        headers={"X-Demo-User": "kidus"},
+    )
+    assert approved.status_code == 200
+    assert approved.json()["steps"][-1]["outcome"] == "approved change recorded"
+    decision = client.get(
+        f"/api/v1/investigations/{investigation['id']}/approvals",
+        headers={"X-Demo-User": "kidus"},
+    ).json()[0]
+    assert decision["decision"] == "approved"
+    assert decision["approver"] == "kidus"
+
+
+def test_denied_approval_skips_action(client):
+    investigation = _start(client)
+    client.post(
+        f"/api/v1/investigations/{investigation['id']}/steps",
+        json={"planned_action": "Set priority to high", "risk_class": "modifying"},
+        headers={"X-Demo-User": "kidus"},
+    )
+    approval_id = client.get(
+        f"/api/v1/investigations/{investigation['id']}/approvals",
+        headers={"X-Demo-User": "kidus"},
+    ).json()[0]["id"]
+    denied = client.post(
+        f"/api/v1/actions/{approval_id}/approval",
+        json={"decision": "denied"},
+        headers={"X-Demo-User": "kidus"},
+    )
+    assert denied.status_code == 200
+    assert denied.json()["steps"][-1]["status"] == "skipped"
