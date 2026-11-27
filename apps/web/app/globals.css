@@ -398,6 +398,79 @@ textarea {
   font-weight: 500;
 }
 
+.hd-suggestion {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+
+.hd-suggestion h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+
+.hd-chip[data-generated="true"] {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.hd-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hd-step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+
+.hd-step-marker {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--signal);
+  border: 1px solid var(--line);
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+}
+
+.hd-approval {
+  border-left: 3px solid var(--signal);
+}
+
+.hd-step-form {
+  display: grid;
+  gap: 12px;
+  max-width: 620px;
+}
+
+.hd-step-form label {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hd-step-form input,
+.hd-step-form select {
+  background: var(--ink);
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  border-radius: var(--radius);
+}
+
+.hd-step-form .hd-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .hd-evidence {
   border-top: 1px solid var(--line);
   padding: 18px 0;

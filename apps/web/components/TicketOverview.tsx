@@ -5,9 +5,10 @@ import { apiGet, ApiRequestError } from "@/lib/api";
 import type { TicketDetail } from "@/lib/types";
 import { FreshnessBadge } from "./FreshnessBadge";
 import { useIdentity } from "./IdentityProvider";
+import { StartInvestigation } from "./StartInvestigation";
 import { TicketQueue } from "./TicketQueue";
 
-type Tab = "overview" | "history";
+type Tab = "overview" | "history" | "investigate";
 
 function formatTime(value: string): string {
   return new Date(value).toLocaleString(undefined, {
@@ -93,7 +94,23 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
               >
                 Recorded history
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "investigate"}
+                className="hd-tab"
+                data-active={tab === "investigate"}
+                onClick={() => setTab("investigate")}
+              >
+                Investigate
+              </button>
             </div>
+
+            {tab === "investigate" ? (
+              <div role="tabpanel">
+                <StartInvestigation ticketId={ticket.id} title={ticket.title} />
+              </div>
+            ) : null}
 
             {tab === "overview" ? (
               <div role="tabpanel">
