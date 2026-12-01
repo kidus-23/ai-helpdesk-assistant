@@ -19,7 +19,7 @@ from .errors import (
     http_error_handler,
     validation_error_handler,
 )
-from .routers import imports, investigations, me, search, sync, tickets
+from .routers import closures, imports, investigations, me, search, sync, tickets
 
 settings = get_settings()
 
@@ -70,3 +70,4 @@ app.include_router(search.router, prefix="/api/v1")
 app.include_router(sync.router, prefix="/api/v1")
 app.include_router(investigations.router, prefix="/api/v1")
 app.include_router(investigations.actions_router, prefix="/api/v1")
+app.include_router(closures.router, prefix="/api/v1")
