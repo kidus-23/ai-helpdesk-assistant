@@ -56,6 +56,10 @@ export function apiPost<T>(path: string, user: string, body: unknown): Promise<T
   return request<T>(path, user, { method: "POST", body: JSON.stringify(body) });
 }
 
+export function apiPatch<T>(path: string, user: string, body: unknown): Promise<T> {
+  return request<T>(path, user, { method: "PATCH", body: JSON.stringify(body) });
+}
+
 export function apiUpload<T>(path: string, user: string, file: File): Promise<T> {
   const form = new FormData();
   form.append("file", file);

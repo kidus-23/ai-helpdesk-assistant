@@ -153,7 +153,12 @@ export interface ClosureDraft {
   problem_description: string;
   solution_provided: string;
   evidence_refs: string[];
-  factuality: Record<string, unknown>;
+  factuality: {
+    sections_present?: boolean;
+    evidence_count?: number;
+    unsupported_claims?: string[];
+    checked_at?: string;
+  };
   review_state: "draft" | "approved" | "exported";
   submission_result: string | null;
 }

@@ -443,6 +443,25 @@ textarea {
   border-left: 3px solid var(--signal);
 }
 
+.hd-closure-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hd-closure-field textarea {
+  background: var(--ink);
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  resize: vertical;
+  font-family: var(--sans);
+  line-height: 1.55;
+}
+
 .hd-step-form {
   display: grid;
   gap: 12px;
