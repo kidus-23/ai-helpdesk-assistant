@@ -370,8 +370,10 @@ def decide_approval(
     approval.decided_at = utcnow()
     if decision == "denied":
         approval.approver = user.subject
+        approval.result = {"reason": "Explicitly denied by the employee"}
         if step is not None:
             step.status = "skipped"
+            step.error = f"Action denied by {user.subject}"
         investigation.state = transition(investigation.state, "AwaitingEmployee")
     else:
         approval.approver = user.subject
