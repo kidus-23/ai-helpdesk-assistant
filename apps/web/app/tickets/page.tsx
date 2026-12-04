@@ -2,7 +2,7 @@ import { TicketQueue } from "@/components/TicketQueue";
 
 export default function TicketsPage() {
   return (
-    <main className="hd-workspace">
+    <main id="main-content" className="hd-workspace">
       <TicketQueue />
       <section className="hd-canvas">
         <p className="hd-eyebrow">Assigned work</p>

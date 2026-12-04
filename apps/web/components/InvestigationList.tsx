@@ -22,7 +22,7 @@ export function InvestigationList() {
   }, [user]);
 
   return (
-    <main className="hd-workspace">
+    <main id="main-content" className="hd-workspace">
       <section className="hd-canvas" style={{ gridColumn: "1 / -1" }}>
         <p className="hd-eyebrow">Your work</p>
         <h1 className="hd-title">Investigations</h1>

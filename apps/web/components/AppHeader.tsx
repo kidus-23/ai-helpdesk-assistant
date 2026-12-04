@@ -27,6 +27,7 @@ export function AppHeader() {
             key={link.href}
             href={link.href}
             data-active={pathname.startsWith(link.href)}
+            aria-current={pathname.startsWith(link.href) ? "page" : undefined}
           >
             {link.label}
           </Link>

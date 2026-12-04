@@ -87,7 +87,7 @@ export function ImportConsole() {
   }
 
   return (
-    <main className="hd-workspace">
+    <main id="main-content" className="hd-workspace">
       <TicketQueue />
       <section className="hd-canvas" aria-live="polite">
         <p className="hd-eyebrow">Administration</p>

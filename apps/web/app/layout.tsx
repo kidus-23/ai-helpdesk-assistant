@@ -14,6 +14,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
+        <a className="hd-skip-link" href="#main-content">
+          Skip to main content
+        </a>
         <IdentityProvider>
           <div className="hd-shell">
             <AppHeader />
