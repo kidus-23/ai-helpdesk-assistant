@@ -5,11 +5,13 @@ existing ERP/helpdesk remains the system of record; this application only reads
 authorized ticket context, investigates with cited evidence, and prepares an
 employee-approved closure.
 
-> **Status: v0.1.0 — local prototype.** Authentication is a clearly labelled
-> development shim, the datastore is SQLite, retrieval is a lexical baseline, and
-> the ERP is a deterministic mock connector. See [PROJECT_PLAN.md](PROJECT_PLAN.md)
-> for the full proposal and [docs/discovery-report.md](docs/discovery-report.md)
-> for what is verified versus still unknown.
+> **Status: v0.1.0 — local prototype, complete at the mock/legacy scope.**
+> Authentication is a clearly labelled development shim, the datastore is SQLite,
+> retrieval is a lexical baseline, and the ERP is a deterministic mock connector.
+> See [PROJECT_PLAN.md](PROJECT_PLAN.md) for the full proposal,
+> [docs/discovery-report.md](docs/discovery-report.md) for what is verified versus
+> unknown, [docs/evaluation.md](docs/evaluation.md) for measured baselines, and
+> [docs/discovery-followups.md](docs/discovery-followups.md) for Phase 5 blockers.
 
 ## What works today
 
