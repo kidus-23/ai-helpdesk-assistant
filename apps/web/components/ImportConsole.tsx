@@ -16,6 +16,15 @@ interface ImportRun {
   created_at: string;
 }
 
+interface ErpStatus {
+  connector: string;
+  state: string;
+  detail: string;
+  organization?: string;
+  profile_verified?: boolean;
+  instructions?: string;
+}
+
 interface ImportDetail {
   errors: string[];
   quarantined_rows: Array<{
@@ -35,6 +44,7 @@ function formatTime(value: string): string {
 export function ImportConsole() {
   const { user } = useIdentity();
   const [runs, setRuns] = useState<ImportRun[]>([]);
+  const [erp, setErp] = useState<ErpStatus | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [detail, setDetail] = useState<ImportDetail | null>(null);
@@ -56,7 +66,12 @@ export function ImportConsole() {
 
   useEffect(() => {
     setError(null);
-    if (canImport) loadRuns();
+    if (canImport) {
+      loadRuns();
+      apiGet<ErpStatus>("/api/v1/erp/status", user)
+        .then(setErp)
+        .catch(() => setErp(null));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, canImport]);
 
@@ -126,6 +141,20 @@ export function ImportConsole() {
             </div>
           </article>
         )}
+
+        {erp ? (
+          <article className="hd-panel">
+            <h2>Live ERP connection</h2>
+            <p className="hd-mono">
+              {erp.connector} · {erp.state} · {erp.organization ?? "no profile"}
+            </p>
+            {erp.state === "authentication_required" ? (
+              <div className="hd-paper">{erp.instructions}</div>
+            ) : (
+              <p>{erp.detail}</p>
+            )}
+          </article>
+        ) : null}
 
         {error ? (
           <div className="hd-error" role="alert">

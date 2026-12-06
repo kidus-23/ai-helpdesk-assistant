@@ -16,6 +16,22 @@ that is not marked **verified**.
 | D-004 | Closure text must contain exactly three headings: Issue Identification Method, Problem Description, Solution Provided. | Written support procedure |
 | D-005 | Passwords, cookies, tokens, and MFA material must never be captured or stored. | Security policy statement |
 
+## Additional findings (2026-12-06)
+
+| ID | Fact | Source |
+| --- | --- | --- |
+| D-019 | The ERP helpdesk is at `https://erp.mmcytech.com/app/hd-ticket`. | User-provided URL |
+| D-020 | An unauthenticated request to that URL resolves to a page titled **“Medra - Login”**. | Direct HTTP fetch, 2026-12-06 |
+| D-021 | The user requires Microsoft Edge for ERP access. | User instruction, 2026-12-06 |
+| D-022 | Ticket fields, DOM selectors, list/detail navigation, and session behavior remain unknown. No signed-in Edge session was available for inspection. | Discovery attempt, 2026-12-06 |
+
+The user asked for session cookies to be extracted and reused. That conflicts
+with confirmed decision D-005 / plan §1 (“cookies, tokens … never stored,
+extracted, or bypassed”) and §7/§12. No cookies were read. The equivalent
+approved path — driving an already-signed-in Edge context over CDP and reading
+DOM text only — is implemented in `services/connectors/edge.py`. It still needs
+a user-started Edge debugging session before any live ticket can be observed.
+
 ## Open discovery items
 
 | ID | Question | Why it blocks work | Owner / due |

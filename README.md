@@ -13,6 +13,24 @@ employee-approved closure.
 > unknown, [docs/evaluation.md](docs/evaluation.md) for measured baselines, and
 > [docs/discovery-followups.md](docs/discovery-followups.md) for Phase 5 blockers.
 
+## Next iteration: configurable ERP and BYOK
+
+- `config/erp_profiles/` holds one editable JSON profile per organization. The
+  example for MMCY records the supplied URL and the observed Medra login page,
+  but its selectors are intentionally empty and `verified: false`.
+- `services/connectors/edge.py` reads tickets from an employee-controlled,
+  already-signed-in Microsoft Edge session over CDP. It never reads cookies,
+  tokens, storage, or authorization headers. Missing session returns typed
+  `AUTHENTICATION_REQUIRED` with Edge sign-in instructions.
+- `POST /api/v1/erp/discover` proposes selectors from visible DOM text as an
+  unverified draft; a human must review and verify them before reads are enabled.
+- Bring-your-own-key AI is opt-in via `DATA_ROUTING_POLICY=byok_optin`,
+  `BYOK_PROVIDER_ENABLED=true`, and environment-only key/config values. The
+  local provider remains the default.
+
+Live ERP discovery is **not yet verified**: no signed-in Edge session was
+available. See `docs/discovery-report.md` and `docs/adr/0004-*.md`.
+
 ## What works today
 
 - Authorized ticket queue and detail views with provenance and freshness badges.
