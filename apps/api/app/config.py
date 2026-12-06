@@ -22,9 +22,20 @@ class Settings:
         os.getenv("ERP_REFRESH_MIN_INTERVAL_SECONDS", "300")
     )
     erp_connector: str = os.getenv("ERP_CONNECTOR", "mock")
+    erp_profile_path: str = os.getenv(
+        "ERP_PROFILE_PATH", "config/erp_profiles/mmcytech.example.json"
+    )
+    edge_cdp_url: str = os.getenv("EDGE_CDP_URL", "http://127.0.0.1:9222")
     model_default_provider: str = os.getenv("MODEL_DEFAULT_PROVIDER", "local")
     cloud_model_enabled: bool = os.getenv("CLOUD_MODEL_ENABLED", "false").lower() == "true"
     data_routing_policy: str = os.getenv("DATA_ROUTING_POLICY", "local_sensitive")
+    byok_provider_enabled: bool = (
+        os.getenv("BYOK_PROVIDER_ENABLED", "false").lower() == "true"
+    )
+    byok_base_url: str = os.getenv("BYOK_BASE_URL", "")
+    byok_chat_path: str = os.getenv("BYOK_CHAT_PATH", "/chat/completions")
+    byok_model: str = os.getenv("BYOK_MODEL", "")
+    byok_api_key: str = os.getenv("BYOK_API_KEY", "")
     cors_origins: tuple[str, ...] = (
         "http://localhost:3000",
         "http://127.0.0.1:3000",
