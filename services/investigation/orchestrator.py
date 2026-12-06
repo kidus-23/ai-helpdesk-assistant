@@ -28,6 +28,7 @@ from contracts import (
     Suggestion as SuggestionContract,
 )
 from policy import POLICY_VERSION, require as require_permission
+from services.model_gateway.guard import filter_evidence, guard_prompt, sanitize_untrusted
 from services.model_gateway.provider import resolve_provider
 from services.retrieval.search import search_tickets
 
@@ -184,7 +185,14 @@ def start_investigation(
         investigation.state = transition(investigation.state, state)
 
     query = f"{symptoms} {ticket.title} {ticket.description}"
-    evidence = search_tickets(db, user, query, limit=8)
+    evidence = filter_evidence(db, user, search_tickets(db, user, query, limit=8))
+    decision = guard_prompt(symptoms, ticket_context=f"{ticket.title} {ticket.description}")
+    if not decision.allowed:
+        investigation.policy_context["prompt_guard"] = {
+            "code": decision.code,
+            "reason": decision.reason,
+        }
+    safe_prompt = decision.sanitized_prompt or sanitize_untrusted(symptoms)
 
     for rank, card in enumerate(evidence[:5], start=1):
         suggestion = Suggestion(
@@ -221,9 +229,9 @@ def start_investigation(
         if source is not None:
             suggestion.label = f"{source.source_ticket_id} — {source.title}"
 
-    if evidence and len(evidence) < 5:
+    if evidence and len(evidence) < 5 and decision.allowed:
         for offset in range(1, 3):
-            text = provider.generate(symptoms, evidence)
+            text = provider.generate(safe_prompt, evidence)
             db.add(
                 Suggestion(
                     investigation_id=investigation.id,
