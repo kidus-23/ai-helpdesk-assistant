@@ -15,8 +15,14 @@ about the connector code is specific to one organization.
   to run until a human has reviewed discovered selectors and set `verified: true`,
   `verified_at`, and `verified_by`. This enforces the plan's rule that no
   selector may be treated as fact before discovery.
-- `capabilities.submit_closure` must stay `false` unless an official, approved
-  modifying connector exists. The Edge session connector is read-only.
+- `capabilities.submit_closure` and `actions.post_closure` must stay disabled
+  until a human has observed the real compose/submit flow. When enabled and
+  verified, the assistant can post **as the employee** through their Edge
+  session, but only after the employee explicitly approves that specific
+  closure. The approval context (approver, decision, timestamp, scope) is
+  passed to the connector and recorded in the audit stream.
+- Posting without an approval record is rejected. Posting with missing or
+  unverified selectors is rejected. Failures fall back to manual export.
 - `auth_instructions` is what the UI shows when no signed-in session is found.
 
 ## Discovery workflow

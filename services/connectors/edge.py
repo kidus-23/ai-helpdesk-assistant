@@ -16,6 +16,7 @@ from playwright.sync_api import sync_playwright
 from apps.api.app.errors import AppError
 
 from .base import (
+    ActionApprovalContext,
     ApprovedClosure,
     ChangePage,
     ConnectorCapabilities,
@@ -87,7 +88,12 @@ class EdgeSessionConnector:
         return ConnectorCapabilities(
             read_tickets=self.profile.verified and self.profile.capabilities.read_tickets,
             list_changes=self.profile.verified and self.profile.capabilities.list_changes,
-            submit_closure=False,
+            submit_closure=(
+                self.profile.verified
+                and self.profile.capabilities.submit_closure
+                and self.profile.actions.post_closure.enabled
+                and self.profile.actions.post_closure.verified
+            ),
             incremental_sync=False,
         )
 
@@ -209,8 +215,60 @@ class EdgeSessionConnector:
         tickets = self.list_tickets({}).items
         return ChangePage(items=tickets, watermark=str(len(tickets)))
 
-    def submit_closure(self, source_id: str, closure: ApprovedClosure) -> SubmissionResult:
+    def submit_closure(
+        self,
+        source_id: str,
+        closure: ApprovedClosure,
+        approval: ActionApprovalContext | None = None,
+    ) -> SubmissionResult:
+        """Post as the employee, but only with an explicit approval record.
+
+        The action is configured by the organization profile; no selector or
+        ERP behavior is assumed. If posting is not explicitly verified, the
+        connector falls back to a manual-entry export instead of guessing.
+        """
+        action = self.profile.actions.post_closure
+        if not action.enabled:
+            return SubmissionResult(
+                status="MANUAL_EXPORT_REQUIRED",
+                detail="Employee-attributed posting is disabled in this organization profile.",
+            )
+        if approval is None or approval.decision != "approved" or not approval.approver:
+            raise AppError(
+                code="APPROVAL_REQUIRED",
+                message="Posting as the employee requires an explicit approval record.",
+                status_code=403,
+            )
+        if not (action.verified and self.profile.verified and self.profile.capabilities.submit_closure):
+            raise AppError(
+                code="ERP_ACTION_UNVERIFIED",
+                message="Posting selectors and capability are not human-verified for this organization.",
+                status_code=409,
+            )
+
+        fields = {
+            action.source_id_field: source_id,
+            action.issue_field: closure.issue_identification_method,
+            action.problem_field: closure.problem_description,
+            action.solution_field: closure.solution_provided,
+        }
+        if not all(fields) or not action.submit_button:
+            raise AppError(
+                code="ERP_ACTION_SELECTORS_MISSING",
+                message="The profile is missing verified action selectors.",
+                status_code=409,
+            )
+
+        page = self._signed_in_page()
+        if action.open_compose:
+            page.locator(action.open_compose).first.click()
+        for selector, value in fields.items():
+            page.locator(selector).first.fill(value[:4000])
+        page.locator(action.submit_button).first.click()
         return SubmissionResult(
-            status="MANUAL_EXPORT_REQUIRED",
-            detail="The Edge session connector is read-only and never mutates an ERP.",
+            status="SUBMITTED",
+            detail=(
+                f"Posted as {approval.approver} in the employee's Edge session "
+                f"under approval scope {approval.scope}."
+            ),
         )

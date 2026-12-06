@@ -33,6 +33,18 @@
     "list_changes": false,
     "submit_closure": false
   },
+  "actions": {
+    "post_closure": {
+      "enabled": false,
+      "verified": false,
+      "open_compose": "",
+      "source_id_field": "",
+      "issue_field": "",
+      "problem_field": "",
+      "solution_field": "",
+      "submit_button": ""
+    }
+  },
   "verified": false,
   "verified_at": null,
   "verified_by": null,

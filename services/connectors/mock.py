@@ -300,7 +300,12 @@ class MockERPConnector:
         changes = ordered[offset:]
         return ChangePage(items=changes, watermark=str(len(ordered)))
 
-    def submit_closure(self, source_id: str, closure: ApprovedClosure) -> SubmissionResult:
+    def submit_closure(
+        self,
+        source_id: str,
+        closure: ApprovedClosure,
+        approval=None,
+    ) -> SubmissionResult:
         if not self.capabilities().submit_closure:
             return SubmissionResult(
                 status="MANUAL_EXPORT_REQUIRED",
