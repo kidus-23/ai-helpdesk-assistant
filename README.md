@@ -24,6 +24,10 @@ employee-approved closure.
   `AUTHENTICATION_REQUIRED` with Edge sign-in instructions.
 - `POST /api/v1/erp/discover` proposes selectors from visible DOM text as an
   unverified draft; a human must review and verify them before reads are enabled.
+- Prompt guardrails block key/credential requests, cross-user or audit-data
+  requests, prompt-injection instructions, and unrelated questions before any
+  model is called. Evidence is re-checked against the employee's ACL, untrusted
+  text is delimited and redacted, and model output is sanitized.
 - Employee-attributed posting is available but disabled by default. After the
   employee approves a closure, the assistant passes an approval context to the
   Edge connector and posts through the employee's own session using selectors
