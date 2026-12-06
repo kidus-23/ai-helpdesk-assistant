@@ -1,0 +1,216 @@
+"""Read-only connector for an already-signed-in Microsoft Edge session.
+
+Safety boundary: this module connects over CDP to a browser the employee
+started and controls. It navigates in that context and reads DOM text only.
+It never calls browser cookie/storage APIs, never intercepts requests, never
+reads authorization headers, and never signs in on the employee's behalf.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import sync_playwright
+
+from apps.api.app.errors import AppError
+
+from .base import (
+    ApprovedClosure,
+    ChangePage,
+    ConnectorCapabilities,
+    ConnectorHealth,
+    SourceTicket,
+    SubmissionResult,
+    TicketPage,
+)
+from .profile import ERPProfile, require_verified
+from services.ingestion.normalize import parse_date
+
+
+class AuthenticationRequired(Exception):
+    """Typed state: no signed-in ERP page exists in the Edge session."""
+
+    def __init__(self, instructions: str) -> None:
+        super().__init__(instructions)
+        self.instructions = instructions
+
+
+class EdgeSessionConnector:
+    name = "edge_session"
+
+    def __init__(self, profile: ERPProfile, cdp_url: str = "http://127.0.0.1:9222") -> None:
+        self.profile = profile
+        self.cdp_url = cdp_url
+        self._playwright = None
+        self._browser = None
+
+    # -- lifecycle ---------------------------------------------------------
+    def connect(self) -> None:
+        if self._browser is not None:
+            return
+        try:
+            self._playwright = sync_playwright().start()
+            self._browser = self._playwright.chromium.connect_over_cdp(self.cdp_url)
+        except PlaywrightError as exc:
+            self.close()
+            raise AppError(
+                code="EDGE_SESSION_UNAVAILABLE",
+                message=(
+                    "No Microsoft Edge debugging session is reachable. "
+                    "The assistant cannot open or authenticate an ERP session for you."
+                ),
+                status_code=503,
+            ) from exc
+
+    def close(self) -> None:
+        if self._browser is not None:
+            try:
+                self._browser.close()
+            except PlaywrightError:
+                pass
+        if self._playwright is not None:
+            self._playwright.stop()
+        self._browser = None
+        self._playwright = None
+
+    def _signed_in_page(self):
+        self.connect()
+        for context in self._browser.contexts:
+            for page in context.pages:
+                if page.url.startswith(self.profile.base_url):
+                    return page
+        raise AuthenticationRequired(self.profile.auth_instructions)
+
+    # -- port implementation ----------------------------------------------
+    def capabilities(self) -> ConnectorCapabilities:
+        return ConnectorCapabilities(
+            read_tickets=self.profile.verified and self.profile.capabilities.read_tickets,
+            list_changes=self.profile.verified and self.profile.capabilities.list_changes,
+            submit_closure=False,
+            incremental_sync=False,
+        )
+
+    def health(self) -> ConnectorHealth:
+        try:
+            page = self._signed_in_page()
+            return ConnectorHealth(
+                healthy=self.capabilities().read_tickets,
+                detail=(
+                    f"signed-in Edge page at {page.url}; "
+                    f"profile verified={self.profile.verified}"
+                ),
+            )
+        except AuthenticationRequired as exc:
+            return ConnectorHealth(healthy=False, detail=exc.instructions)
+        except AppError as exc:
+            return ConnectorHealth(healthy=False, detail=exc.message)
+
+    def list_tickets(self, scope: dict, cursor: str | None = None) -> TicketPage:
+        require_verified(self.profile)
+        if not self.profile.capabilities.read_tickets:
+            raise AppError(
+                code="ERP_READ_NOT_PERMITTED",
+                message="This organization profile does not permit ticket reads.",
+                status_code=403,
+            )
+        page = self._signed_in_page()
+        row_selector = self.profile.selectors.ticket_row
+        if not row_selector:
+            raise AppError(
+                code="ERP_SELECTOR_MISSING",
+                message="No verified ticket_row selector in this profile.",
+                status_code=409,
+            )
+
+        rows = page.locator(row_selector)
+        count = rows.count()
+        tickets: list[SourceTicket] = []
+        for index in range(count):
+            row = rows.nth(index)
+
+            def text(selector: str) -> str:
+                if not selector:
+                    return ""
+                located = row.locator(selector)
+                return located.first.inner_text().strip() if located.count() else ""
+
+            selectors = self.profile.selectors
+            source_id = text(selectors.ticket_id)
+            title = text(selectors.title)
+            if not source_id or not title:
+                continue
+            updated = parse_date(text(selectors.updated_at)) or datetime.now(timezone.utc).replace(tzinfo=None)
+            acl = tuple(
+                value
+                for value in (text(selectors.assignee), text(selectors.team))
+                if value
+            )
+            tickets.append(
+                SourceTicket(
+                    source_id=source_id,
+                    title=title,
+                    description=text(selectors.description),
+                    status=text(selectors.status) or "unknown",
+                    priority=text(selectors.priority) or "normal",
+                    assignment_subject=text(selectors.assignee) or None,
+                    assignment_team=text(selectors.team) or None,
+                    source_updated_at=updated,
+                    raw_fields={"organization": self.profile.organization, "row": index},
+                    events=[],
+                    ACL=acl,
+                    sensitivity="sensitive",
+                )
+            )
+        return TicketPage(items=tickets, next_cursor=None)
+
+    def get_ticket(self, source_id: str) -> SourceTicket | None:
+        require_verified(self.profile)
+        template = self.profile.detail_url_template
+        if not template:
+            raise AppError(
+                code="ERP_DETAIL_URL_UNKNOWN",
+                message="No verified detail URL template exists in this profile.",
+                status_code=409,
+            )
+        page = self._signed_in_page()
+        url = template.format(base_url=self.profile.base_url.rstrip("/"), id=source_id)
+        detail = None
+        try:
+            context = page.context
+            detail = context.new_page()
+            detail.goto(url, wait_until="domcontentloaded", timeout=10000)
+            if not detail.url.startswith(self.profile.base_url):
+                raise AuthenticationRequired(self.profile.auth_instructions)
+            description_selector = self.profile.selectors.description
+            description = (
+                detail.locator(description_selector).first.inner_text().strip()
+                if description_selector and detail.locator(description_selector).count()
+                else ""
+            )
+            return SourceTicket(
+                source_id=source_id,
+                title=source_id,
+                description=description,
+                status="unknown",
+                priority="normal",
+                assignment_subject=None,
+                assignment_team=None,
+                source_updated_at=datetime.now(timezone.utc).replace(tzinfo=None),
+                raw_fields={"detail_url": url, "organization": self.profile.organization},
+                ACL=(),
+                sensitivity="sensitive",
+            )
+        finally:
+            if detail is not None:
+                detail.close()
+
+    def list_changes(self, watermark: str | None = None) -> ChangePage:
+        tickets = self.list_tickets({}).items
+        return ChangePage(items=tickets, watermark=str(len(tickets)))
+
+    def submit_closure(self, source_id: str, closure: ApprovedClosure) -> SubmissionResult:
+        return SubmissionResult(
+            status="MANUAL_EXPORT_REQUIRED",
+            detail="The Edge session connector is read-only and never mutates an ERP.",
+        )

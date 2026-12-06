@@ -1,0 +1,43 @@
+{
+  "organization": "MMCY Technology",
+  "base_url": "https://erp.mmcytech.com/app/hd-ticket",
+  "login_url": null,
+  "session_mode": "edge_cdp",
+  "detail_url_template": "",
+  "auth_instructions": "Open Microsoft Edge, navigate to https://erp.mmcytech.com/app/hd-ticket, sign in normally, then return to the assistant and retry. The assistant never signs in for you.",
+  "selectors": {
+    "ticket_row": "",
+    "ticket_id": "",
+    "title": "",
+    "status": "",
+    "priority": "",
+    "assignee": "",
+    "team": "",
+    "updated_at": "",
+    "detail_link": "",
+    "description": "",
+    "event_item": ""
+  },
+  "field_map": {
+    "ticket_id": "source_ticket_id",
+    "title": "title",
+    "status": "status",
+    "priority": "priority",
+    "assignee": "assignment_subject",
+    "team": "assignment_team",
+    "updated_at": "source_updated_at",
+    "description": "description"
+  },
+  "capabilities": {
+    "read_tickets": false,
+    "list_changes": false,
+    "submit_closure": false
+  },
+  "verified": false,
+  "verified_at": null,
+  "verified_by": null,
+  "evidence": [
+    "2026-12-06: unauthenticated GET of /app/hd-ticket redirected to a page titled 'Medra - Login'.",
+    "2026-12-06: ticket list fields, DOM selectors and authentication behavior remain unknown because no signed-in session was available."
+  ]
+}
