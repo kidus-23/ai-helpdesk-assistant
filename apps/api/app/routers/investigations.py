@@ -11,10 +11,12 @@ from sqlalchemy.orm import Session
 
 from ..audit import emit
 from ..auth import require_permission
+from ..config import get_settings
 from ..db import get_db
 from ..db import as_utc
 from ..errors import AppError
 from ..models import ActionApproval, Investigation, User
+from services.investigation.ask import ask as ask_question
 from services.investigation.orchestrator import (
     decide_approval,
     investigation_contract,
@@ -46,6 +48,10 @@ class StepRequest(BaseModel):
 
 class ApprovalRequest(BaseModel):
     decision: Literal["approved", "denied"]
+
+
+class AskRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
 
 
 def _correlation(request: Request) -> str:
@@ -167,6 +173,34 @@ def add_step(
         resource=f"investigation:{investigation_id}",
         decision="allowed" if payload.risk_class == "read_only" else "pending_approval",
         metadata={"risk_class": payload.risk_class, "state": result.state},
+    )
+    db.commit()
+    return result
+
+
+@router.post("/{investigation_id}/ask")
+def ask(
+    investigation_id: int,
+    payload: AskRequest,
+    request: Request,
+    user: Principal = Depends(require_permission("investigation:write")),
+    db: Session = Depends(get_db),
+) -> dict:
+    result = ask_question(
+        db,
+        user=user,
+        investigation_id=investigation_id,
+        question=payload.question,
+        settings=get_settings(),
+    )
+    emit(
+        db,
+        correlation_id=_correlation(request),
+        actor=user.subject,
+        action="investigation.ask",
+        resource=f"investigation:{investigation_id}",
+        decision="blocked" if result["blocked"] else "allowed",
+        metadata={"code": result["code"], "question_length": len(payload.question)},
     )
     db.commit()
     return result

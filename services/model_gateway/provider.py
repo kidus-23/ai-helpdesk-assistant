@@ -10,6 +10,7 @@ from apps.api.app.config import Settings
 from apps.api.app.errors import AppError
 from contracts import EvidenceCard
 from policy import RoutingDecision, redact, route
+from services.model_gateway.guard import sanitize_output
 
 
 class ModelProvider(Protocol):
@@ -97,7 +98,7 @@ class ByokChatProvider:
                 )
                 response.raise_for_status()
                 body = response.json()
-            return str(body["choices"][0]["message"]["content"]).strip()
+            return sanitize_output(str(body["choices"][0]["message"]["content"]).strip())
         except (httpx.HTTPError, KeyError, IndexError, TypeError) as exc:
             raise AppError(
                 code="BYOK_REQUEST_FAILED",
