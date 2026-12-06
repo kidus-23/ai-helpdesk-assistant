@@ -6,6 +6,7 @@ import re
 
 from sqlalchemy.orm import Session
 
+from apps.api.app.config import get_settings
 from apps.api.app.db import as_utc, utcnow
 from apps.api.app.errors import AppError
 from apps.api.app.models import ClosureDraft as ClosureDraftRow
@@ -17,8 +18,8 @@ from apps.api.app.models import (
     User,
 )
 from contracts import ClosureDraft, Principal
-from services.connectors.base import ApprovedClosure
-from services.connectors.mock import MockERPConnector
+from services.connectors.base import ActionApprovalContext, ApprovedClosure
+from services.connectors.registry import close_connector, get_connector
 
 from .state import transition
 
@@ -216,15 +217,33 @@ def approve_draft(
     row.review_state = "approved"
     row.approved_by = user.subject
     row.approved_at = utcnow()
-    connector = MockERPConnector()
     closure = ApprovedClosure(
         source_id=f"investigation:{investigation_id}",
         issue_identification_method=row.issue_identification_method,
         problem_description=row.problem_description,
         solution_provided=row.solution_provided,
     )
-    result = connector.submit_closure(closure.source_id, closure)
-    row.submission_result = result.status
+    approval = ActionApprovalContext(
+        approver=user.subject,
+        decision="approved",
+        approved_at=as_utc(row.approved_at),
+        scope=f"closure:{investigation_id}",
+        source="closure_review",
+    )
+    connector = get_connector(get_settings())
+    try:
+        result = connector.submit_closure(closure.source_id, closure, approval)
+        row.submission_result = result.status
+    except AppError as exc:
+        # Keep the employee's approval, but record that posting did not happen.
+        row.submission_result = f"POST_FAILED:{exc.code}"
+        row.review_state = "approved"
+        investigation.state = transition(investigation.state, "Submitted")
+        db.commit()
+        raise
+    finally:
+        close_connector(connector)
+
     row.review_state = "exported" if result.status == "MANUAL_EXPORT_REQUIRED" else "approved"
     investigation.state = transition(investigation.state, "Submitted")
     db.commit()

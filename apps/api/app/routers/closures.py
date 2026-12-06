@@ -106,7 +106,11 @@ def approve_closure(
         action="closure.approve",
         resource=f"investigation:{investigation_id}",
         decision="allowed",
-        metadata={"draft_id": draft.id, "submission": draft.submission_result},
+        metadata={
+            "draft_id": draft.id,
+            "submission": draft.submission_result,
+            "posted_as": user.subject,
+        },
     )
     db.commit()
     return draft

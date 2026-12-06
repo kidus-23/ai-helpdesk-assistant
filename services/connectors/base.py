@@ -64,6 +64,17 @@ class SubmissionResult:
     detail: str
 
 
+@dataclass(frozen=True)
+class ActionApprovalContext:
+    """Proof that a specific employee explicitly approved this mutation."""
+
+    approver: str
+    decision: str
+    approved_at: datetime
+    scope: str
+    source: str
+
+
 class TicketConnector(Protocol):
     name: str
 
@@ -77,4 +88,9 @@ class TicketConnector(Protocol):
 
     def list_changes(self, watermark: str | None = None) -> ChangePage: ...
 
-    def submit_closure(self, source_id: str, closure: ApprovedClosure) -> SubmissionResult: ...
+    def submit_closure(
+        self,
+        source_id: str,
+        closure: ApprovedClosure,
+        approval: ActionApprovalContext | None = None,
+    ) -> SubmissionResult: ...

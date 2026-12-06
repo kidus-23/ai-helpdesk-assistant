@@ -52,6 +52,21 @@ class Capabilities(BaseModel):
     submit_closure: bool = False
 
 
+class PostClosureAction(BaseModel):
+    enabled: bool = False
+    verified: bool = False
+    open_compose: str = ""
+    source_id_field: str = ""
+    issue_field: str = ""
+    problem_field: str = ""
+    solution_field: str = ""
+    submit_button: str = ""
+
+
+class Actions(BaseModel):
+    post_closure: PostClosureAction = Field(default_factory=PostClosureAction)
+
+
 class ERPProfile(BaseModel):
     organization: str
     base_url: str
@@ -62,6 +77,7 @@ class ERPProfile(BaseModel):
     selectors: Selectors = Field(default_factory=Selectors)
     field_map: FieldMap = Field(default_factory=FieldMap)
     capabilities: Capabilities = Field(default_factory=Capabilities)
+    actions: Actions = Field(default_factory=Actions)
     verified: bool = False
     verified_at: str | None = None
     verified_by: str | None = None
