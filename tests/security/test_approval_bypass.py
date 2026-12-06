@@ -100,4 +100,13 @@ def test_denied_approval_skips_action(client):
         headers={"X-Demo-User": "kidus"},
     )
     assert denied.status_code == 200
-    assert denied.json()["steps"][-1]["status"] == "skipped"
+    last_step = denied.json()["steps"][-1]
+    assert last_step["status"] == "skipped"
+    assert "denied by kidus" in last_step["error"]
+
+    recorded = client.get(
+        f"/api/v1/investigations/{investigation['id']}/approvals",
+        headers={"X-Demo-User": "kidus"},
+    ).json()[0]
+    assert recorded["decision"] == "denied"
+    assert recorded["approver"] == "kidus"

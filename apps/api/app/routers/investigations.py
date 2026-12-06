@@ -190,7 +190,15 @@ def approve_action(
         action="action.approval",
         resource=f"action:{approval_id}",
         decision=payload.decision,
-        metadata={"investigation_id": result.id, "state": result.state},
+        metadata={
+            "investigation_id": result.id,
+            "state": result.state,
+            "reason": (
+                "explicitly denied by the employee"
+                if payload.decision == "denied"
+                else "explicitly approved by the employee"
+            ),
+        },
     )
     db.commit()
     return result
