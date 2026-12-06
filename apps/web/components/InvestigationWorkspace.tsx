@@ -6,6 +6,15 @@ import type { Investigation, InvestigationStep } from "@/lib/types";
 import { useIdentity } from "./IdentityProvider";
 import { TicketQueue } from "./TicketQueue";
 
+interface AskResult {
+  blocked: boolean;
+  code: string;
+  reason: string;
+  answer: string | null;
+  provider?: string;
+  evidence_count?: number;
+}
+
 interface Approval {
   id: string;
   decision: string;
@@ -40,6 +49,9 @@ export function InvestigationWorkspace({ id }: { id: string }) {
   const [draft, setDraft] = useState<StepDraft>(INITIAL);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [question, setQuestion] = useState("");
+  const [askResult, setAskResult] = useState<AskResult | null>(null);
+  const [askBusy, setAskBusy] = useState(false);
 
   const load = useCallback(() => {
     apiGet<Investigation>(`/api/v1/investigations/${id}`, user)
@@ -73,6 +85,28 @@ export function InvestigationWorkspace({ id }: { id: string }) {
       );
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function askAssistant(event: React.FormEvent) {
+    event.preventDefault();
+    if (!question.trim()) return;
+    setAskBusy(true);
+    setError(null);
+    try {
+      const result = await apiPost<AskResult>(
+        `/api/v1/investigations/${id}/ask`,
+        user,
+        { question },
+      );
+      setAskResult(result);
+      setQuestion("");
+    } catch (cause: unknown) {
+      setError(
+        cause instanceof ApiRequestError ? `${cause.code}: ${cause.message}` : "Could not ask the assistant.",
+      );
+    } finally {
+      setAskBusy(false);
     }
   }
 
@@ -177,6 +211,39 @@ export function InvestigationWorkspace({ id }: { id: string }) {
                 </div>
               </article>
             ))}
+
+            <article className="hd-panel">
+              <h2>Ask about this ticket</h2>
+              <p className="hd-subtitle">
+                Only questions about this assigned ticket are answered. Requests
+                for keys, credentials, other users&apos; data, or unrelated topics
+                are blocked before any model is called.
+              </p>
+              <form onSubmit={askAssistant} className="hd-step-form">
+                <input
+                  aria-label="Question about this ticket"
+                  placeholder="Why did this step fail last time?"
+                  value={question}
+                  onChange={(event) => setQuestion(event.target.value)}
+                />
+                <button type="submit" className="hd-btn" data-variant="quiet" disabled={askBusy || !question.trim()}>
+                  {askBusy ? "Checking…" : "Ask"}
+                </button>
+              </form>
+              {askResult ? (
+                <div className="hd-paper" style={{ marginTop: 14 }}>
+                  {askResult.blocked ? (
+                    <strong>
+                      Blocked ({askResult.code}): {askResult.reason}
+                    </strong>
+                  ) : (
+                    <span>
+                      {askResult.answer} · {askResult.evidence_count ?? 0} authorized evidence cards
+                    </span>
+                  )}
+                </div>
+              ) : null}
+            </article>
 
             <article className="hd-panel">
               <h2>Record a step</h2>
