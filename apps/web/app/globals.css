@@ -50,6 +50,22 @@ textarea {
   outline-offset: 2px;
 }
 
+.hd-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--signal);
+  color: var(--ink);
+  padding: 8px 14px;
+  font-weight: 600;
+}
+
+.hd-skip-link:focus {
+  left: 12px;
+  top: 12px;
+}
+
 .hd-shell {
   min-height: 100vh;
   display: flex;

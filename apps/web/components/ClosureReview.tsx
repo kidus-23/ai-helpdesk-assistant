@@ -72,7 +72,7 @@ export function ClosureReview({ id }: { id: string }) {
   const locked = draft?.review_state !== "draft";
 
   return (
-    <main className="hd-workspace">
+    <main id="main-content" className="hd-workspace">
       <section className="hd-canvas" style={{ gridColumn: "1 / -1" }}>
         <p className="hd-eyebrow">Closure review</p>
         <h1 className="hd-title">Review and approve closure</h1>

@@ -45,7 +45,7 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
   }, [ticketId, user]);
 
   return (
-    <main className="hd-workspace">
+    <main id="main-content" className="hd-workspace">
       <TicketQueue />
       <section className="hd-canvas" aria-live="polite">
         {error ? (
