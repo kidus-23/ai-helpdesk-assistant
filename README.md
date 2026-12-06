@@ -24,6 +24,10 @@ employee-approved closure.
   `AUTHENTICATION_REQUIRED` with Edge sign-in instructions.
 - `POST /api/v1/erp/discover` proposes selectors from visible DOM text as an
   unverified draft; a human must review and verify them before reads are enabled.
+- Employee-attributed posting is available but disabled by default. After the
+  employee approves a closure, the assistant passes an approval context to the
+  Edge connector and posts through the employee's own session using selectors
+  from the org profile. No approval, no post; unverified action, no post.
 - Bring-your-own-key AI is opt-in via `DATA_ROUTING_POLICY=byok_optin`,
   `BYOK_PROVIDER_ENABLED=true`, and environment-only key/config values. The
   local provider remains the default.
