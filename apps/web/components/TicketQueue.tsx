@@ -69,7 +69,7 @@ export function TicketQueue() {
   }
 
   return (
-    <aside className="hd-rail" aria-label="Assigned tickets">
+    <aside id="ticket-queue" className="hd-rail" aria-label="Assigned tickets">
       <h2 className="hd-rail-title">Assigned tickets</h2>
       <p className="hd-rail-count">
         {loading ? "loading" : `${visible.length} in scope`}
