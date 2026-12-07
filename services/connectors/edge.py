@@ -10,9 +10,6 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from playwright.sync_api import Error as PlaywrightError
-from playwright.sync_api import sync_playwright
-
 from apps.api.app.errors import AppError
 
 from .base import (
@@ -50,6 +47,9 @@ class EdgeSessionConnector:
     def connect(self) -> None:
         if self._browser is not None:
             return
+        from playwright.sync_api import Error as PlaywrightError
+        from playwright.sync_api import sync_playwright
+
         try:
             self._playwright = sync_playwright().start()
             self._browser = self._playwright.chromium.connect_over_cdp(self.cdp_url)
@@ -66,6 +66,8 @@ class EdgeSessionConnector:
 
     def close(self) -> None:
         if self._browser is not None:
+            from playwright.sync_api import Error as PlaywrightError
+
             try:
                 self._browser.close()
             except PlaywrightError:
