@@ -17,6 +17,7 @@ export function ClosureReview({ id }: { id: string }) {
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     apiGet<ClosureDraft>(`/api/v1/closures/${id}`, user)
@@ -47,6 +48,28 @@ export function ClosureReview({ id }: { id: string }) {
       );
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function copyClosure() {
+    if (!draft) return;
+    const text = [
+      "Issue Identification Method",
+      draft.issue_identification_method,
+      "",
+      "Problem Description",
+      draft.problem_description,
+      "",
+      "Solution Provided",
+      draft.solution_provided,
+      "",
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1200);
+    } catch {
+      setError("Clipboard is unavailable. Use the manual-entry export instead.");
     }
   }
 
@@ -113,6 +136,9 @@ export function ClosureReview({ id }: { id: string }) {
                 </button>
                 <button type="button" className="hd-btn" disabled={busy || locked} onClick={approve}>
                   Approve closure
+                </button>
+                <button type="button" className="hd-btn" data-variant="quiet" onClick={copyClosure} aria-live="polite">
+                  {copied ? "Copied" : "Copy closure"}
                 </button>
                 <a
                   className="hd-btn"

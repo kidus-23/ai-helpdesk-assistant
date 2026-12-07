@@ -34,7 +34,7 @@ export function AppHeader() {
         ))}
       </nav>
       <div className="hd-header-right">
-        <span className="hd-mono">v0.1.0 · local_sensitive</span>
+        <span className="hd-mono hd-version">v0.1.0 · local_sensitive</span>
         <div className="hd-identity">
           <label htmlFor="identity-select">Acting as</label>
           <select

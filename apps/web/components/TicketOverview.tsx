@@ -24,6 +24,20 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
   const [tab, setTab] = useState<Tab>("overview");
 
   useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested === "overview" || requested === "history" || requested === "investigate") {
+      setTab(requested);
+    }
+  }, []);
+
+  function selectTab(next: Tab) {
+    setTab(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", next);
+    window.history.replaceState(null, "", url.toString());
+  }
+
+  useEffect(() => {
     let active = true;
     setError(null);
     setTicket(null);
@@ -53,7 +67,17 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
             {error}
           </div>
         ) : null}
-        {!ticket && !error ? <p className="hd-loading">Loading ticket…</p> : null}
+        {!ticket && !error ? (
+          <div aria-hidden="true">
+            <div className="hd-skeleton hd-skeleton-line" style={{ width: 200, height: 30 }} />
+            <div className="hd-skeleton hd-skeleton-line" style={{ height: 14 }} />
+            <div className="hd-panel">
+              <div className="hd-skeleton hd-skeleton-line" />
+              <div className="hd-skeleton hd-skeleton-line" />
+              <div className="hd-skeleton hd-skeleton-line" />
+            </div>
+          </div>
+        ) : null}
         {ticket ? (
           <>
             <p className="hd-eyebrow">{ticket.source_ticket_id} · assigned to {ticket.assignment_subject ?? ticket.assignment_team}</p>
@@ -80,7 +104,7 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
                 aria-selected={tab === "overview"}
                 className="hd-tab"
                 data-active={tab === "overview"}
-                onClick={() => setTab("overview")}
+                onClick={() => selectTab("overview")}
               >
                 Overview
               </button>
@@ -90,7 +114,7 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
                 aria-selected={tab === "history"}
                 className="hd-tab"
                 data-active={tab === "history"}
-                onClick={() => setTab("history")}
+                onClick={() => selectTab("history")}
               >
                 Recorded history
               </button>
@@ -100,7 +124,7 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
                 aria-selected={tab === "investigate"}
                 className="hd-tab"
                 data-active={tab === "investigate"}
-                onClick={() => setTab("investigate")}
+                onClick={() => selectTab("investigate")}
               >
                 Investigate
               </button>

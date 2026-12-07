@@ -131,7 +131,16 @@ export function InvestigationWorkspace({ id }: { id: string }) {
             {error}
           </div>
         ) : null}
-        {!investigation ? <p className="hd-loading">Loading investigation…</p> : null}
+        {!investigation ? (
+          <div aria-hidden="true">
+            <div className="hd-skeleton hd-skeleton-line" style={{ width: 220, height: 30 }} />
+            <div className="hd-panel">
+              <div className="hd-skeleton hd-skeleton-line" />
+              <div className="hd-skeleton hd-skeleton-line" />
+              <div className="hd-skeleton hd-skeleton-line" />
+            </div>
+          </div>
+        ) : null}
         {investigation ? (
           <>
             <p className="hd-eyebrow">Investigation {investigation.id}</p>
@@ -222,7 +231,9 @@ export function InvestigationWorkspace({ id }: { id: string }) {
               <form onSubmit={askAssistant} className="hd-step-form">
                 <input
                   aria-label="Question about this ticket"
-                  placeholder="Why did this step fail last time?"
+                  name="ticket-question"
+                  placeholder="Why did this step fail last time…"
+                  autoComplete="off"
                   value={question}
                   onChange={(event) => setQuestion(event.target.value)}
                 />
@@ -231,7 +242,7 @@ export function InvestigationWorkspace({ id }: { id: string }) {
                 </button>
               </form>
               {askResult ? (
-                <div className="hd-paper" style={{ marginTop: 14 }}>
+                <div className="hd-paper" style={{ marginTop: 14 }} aria-live="polite" role="status">
                   {askResult.blocked ? (
                     <strong>
                       Blocked ({askResult.code}): {askResult.reason}

@@ -69,15 +69,23 @@ export function TicketQueue() {
   }
 
   return (
-    <aside id="ticket-queue" className="hd-rail" aria-label="Assigned tickets">
+    <aside
+      id="ticket-queue"
+      className="hd-rail"
+      aria-label="Assigned tickets"
+      aria-busy={loading}
+    >
       <h2 className="hd-rail-title">Assigned tickets</h2>
       <p className="hd-rail-count">
         {loading ? "loading" : `${visible.length} in scope`}
       </p>
       <input
         id="ticket-filter"
+        name="ticket-filter"
         className="hd-filter"
-        placeholder="Filter by id, title, status"
+        placeholder="Filter by id, title, status…"
+        autoComplete="off"
+        spellCheck={false}
         value={filter}
         onChange={(event) => setFilter(event.target.value)}
         onKeyDown={(event) => {
@@ -92,7 +100,16 @@ export function TicketQueue() {
           {error}
         </p>
       ) : null}
-      {loading ? <p className="hd-loading">Loading authorized scope…</p> : null}
+      {loading ? (
+        <div aria-hidden="true">
+          {[0, 1, 2, 3].map((index) => (
+            <div className="hd-ticket-skeleton" key={index}>
+              <div className="hd-skeleton hd-skeleton-line" />
+              <div className="hd-skeleton hd-skeleton-line" />
+            </div>
+          ))}
+        </div>
+      ) : null}
       <ul className="hd-ticket-list">
         {visible.map((ticket, index) => (
           <li key={ticket.id}>

@@ -12,7 +12,10 @@ export default function TicketsPage() {
           Scope is enforced per request; nothing here is cached outside your assignment.
         </p>
         <div className="hd-empty">
-          <p>Use the list on the left to open a ticket.</p>
+          <p>
+            <span className="hd-desktop-only">Use the list on the left to open a ticket.</span>
+            <span className="hd-mobile-only">Select a ticket from the list above.</span>
+          </p>
         </div>
       </section>
     </main>

@@ -60,3 +60,40 @@ sequence; one load-time reveal, then motion only in response to actions.
 
 The resulting identity is a workbench, not a marketing page: dense, quiet,
 and explicit about the origin of every claim.
+
+## Polish pass (2026-12-07)
+
+Applied frontend-design, web-design-guidelines, accessibility-guard,
+ui-interaction-basics, animate, animation-performance, animation-vocabulary,
+choreograph, emil-design-eng, minimalist-ui, high-end-visual-design, gestures,
+break-ui, and refactor-and-critique-loop guidance. Dial settings: variance 4,
+motion 3, density 5 — a trust-first work tool, not a marketing surface.
+
+| Before | After | Why |
+| --- | --- | --- |
+| Google Fonts `@import` at runtime | `next/font/google` with `IBM_Plex_Sans` and `IBM_Plex_Mono`, `display: swap` | Removes render-blocking third-party fetch and avoids layout shift |
+| `--muted #9AAAB8`, `--danger #D2654C` | `--muted #A9BBC9`, `--danger #E98A72`, brighter `--signal`/`--verified` | Keeps all text/surface pairs above WCAG AA 4.5:1 |
+| Plain "Loading…" text | Skeleton rows with a compositor-only shimmer | Shows structure while data loads; shimmer is transform-based |
+| `animation: ... ease-out` on canvas | `var(--ease-out)` (`cubic-bezier(0.23,1,0.32,1)`), 200ms | Stronger, faster-feeling entrance from the agreed token |
+| Tab underline snapped between states | `::after` scaleX transform from the left, 200ms | Cheap, interruptible state indication |
+| No press feedback | `:active { transform: scale(0.98) }` on all buttons | Doherty threshold: feedback on frame 1 |
+| Hover styles always on | Gated by `@media (hover: hover) and (pointer: fine)` | Prevents phantom hover states on touch |
+| Reduced motion removed all animation | Reduced variant drops movement, keeps opacity | Comprehension without positional motion |
+| Header version text wrapped at 320px | Hidden below 520px | Clean mobile header |
+| "Use the list on the left" on mobile | Responsive copy: "Select a ticket from the list above" | Correct guidance at every breakpoint |
+| Rail cut rows off mid-glyph | Bottom fade mask and `scrollbar-gutter: stable` | Visible scroll affordance, no layout jitter |
+| Tabs only in React state | Tab synced to `?tab=` in the URL | State is deep-linkable |
+| Proportional numerals | `font-variant-numeric: tabular-nums` on mono/chips/counts | Numbers no longer jitter |
+| No copy affordance on closure | Copy button holds "Copied" for 1.2s with `aria-live` | Confirmed success is perceivable |
+
+Animation gate: the only motion is action-driven (tab switch, button press,
+panel entrance) plus the loading skeleton. No keyboard-triggered or 100+/day
+action animates. All motion uses `transform`/`opacity`, stays under 300ms, and
+has a reduced-motion variant. Timeline: canvas is the lead (0ms, 200ms fade and
+6px rise); tabs and buttons react to user actions only; skeleton shimmer is a
+single loop halted under reduced motion. Nothing staggers on high-frequency UI.
+
+Screenshots were reviewed at 1440x900 and 320x720. What held up: heading
+balance, evidence-on-paper treatment, chip hierarchy, no horizontal overflow,
+and full keyboard reachability with visible focus rings. No gesture-only
+actions were introduced; every action remains a native button or link.

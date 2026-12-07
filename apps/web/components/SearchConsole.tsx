@@ -115,7 +115,10 @@ export function SearchConsole() {
             className="hd-filter"
             style={{ maxWidth: 420, marginBottom: 0 }}
             aria-label="Search query"
-            placeholder="Try VPN-4042 or shared mailbox"
+            name="search-query"
+            placeholder="Try VPN-4042 or shared mailbox…"
+            autoComplete="off"
+            spellCheck={false}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -123,6 +126,17 @@ export function SearchConsole() {
             {busy ? "Searching…" : "Search tickets"}
           </button>
         </form>
+
+        {busy ? (
+          <div aria-hidden="true" style={{ marginTop: 20 }}>
+            {[0, 1, 2].map((index) => (
+              <div className="hd-panel" key={index}>
+                <div className="hd-skeleton hd-skeleton-line" />
+                <div className="hd-skeleton hd-skeleton-line" />
+              </div>
+            ))}
+          </div>
+        ) : null}
 
         {error ? (
           <div className="hd-error" role="alert" style={{ marginTop: 18 }}>
