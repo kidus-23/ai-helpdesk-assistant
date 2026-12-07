@@ -21,5 +21,5 @@ def test_admin_sees_unverified_profile_without_secrets(client):
 
 def test_discovery_fails_closed_without_edge_session(client):
     response = client.post("/api/v1/erp/discover", headers={"X-Demo-User": "admin"})
-    assert response.status_code == 503
-    assert response.json()["code"] == "EDGE_SESSION_UNAVAILABLE"
+    assert response.status_code == 409
+    assert response.json()["code"] == "ERP_DISCOVERY_LOCAL_ONLY"
