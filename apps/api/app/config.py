@@ -21,6 +21,11 @@ class Settings:
     erp_refresh_min_interval_seconds: int = int(
         os.getenv("ERP_REFRESH_MIN_INTERVAL_SECONDS", "300")
     )
+    auth_enabled: bool = os.getenv("AUTH_ENABLED", "false").lower() == "true"
+    auth_issuer_url: str = os.getenv(
+        "AUTH_ISSUER_URL", "https://login.microsoftonline.com/common/v2.0"
+    )
+    auth_client_id: str = os.getenv("AUTH_CLIENT_ID", "")
     erp_connector: str = os.getenv("ERP_CONNECTOR", "mock")
     erp_profile_path: str = os.getenv(
         "ERP_PROFILE_PATH", "config/erp_profiles/mmcytech.example.json"

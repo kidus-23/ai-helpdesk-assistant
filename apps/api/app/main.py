@@ -20,6 +20,7 @@ from .errors import (
     validation_error_handler,
 )
 from .routers import closures, erp, imports, investigations, me, search, sync, tickets
+from .security_headers import security_headers
 
 settings = get_settings()
 
@@ -53,6 +54,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.middleware("http")(correlation_middleware)
+app.middleware("http")(security_headers)
 app.add_exception_handler(AppError, app_error_handler)
 app.add_exception_handler(HTTPException, http_error_handler)
 app.add_exception_handler(RequestValidationError, validation_error_handler)

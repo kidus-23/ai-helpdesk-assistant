@@ -12,6 +12,7 @@ from policy.rbac import Permission
 from policy.rbac import require as policy_require
 
 from .config import Settings, get_settings
+from .errors import AppError
 
 _DEMO_USERS: dict[str, Principal] = {
     "kidus": Principal(
@@ -35,20 +36,52 @@ _DEMO_USERS: dict[str, Principal] = {
 }
 
 
+def _unauthorized(request: Request, code: str, message: str) -> None:
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail={
+            "code": code,
+            "message": message,
+            "correlation_id": getattr(request.state, "correlation_id", "unknown"),
+        },
+    )
+
+
 def get_current_user(
     request: Request,
     x_demo_user: str | None = Header(default=None, alias="X-Demo-User"),
+    authorization: str | None = Header(default=None, alias="Authorization"),
     settings: Settings = Depends(get_settings),
 ) -> Principal:
-    if settings.app_env == "production":
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail={
-                "code": "AUTH_MODE_DISABLED",
-                "message": "Development identity is disabled. Sign in with Microsoft 365.",
-                "correlation_id": getattr(request.state, "correlation_id", "unknown"),
-            },
-        )
+    correlation = getattr(request.state, "correlation_id", "unknown")
+    # FastAPI injects strings; direct calls in tests see the Header default object.
+    if not isinstance(x_demo_user, str):
+        x_demo_user = None
+    if not isinstance(authorization, str):
+        authorization = None
+    if settings.app_env == "production" or settings.auth_enabled:
+        if not authorization or not authorization.lower().startswith("bearer "):
+            _unauthorized(
+                request,
+                "AUTH_REQUIRED",
+                "Sign in with Microsoft 365 to use this assistant.",
+            )
+        from .oidc import principal_from_claims, verify_token
+
+        token = authorization.split(" ", 1)[1].strip()
+        try:
+            claims = verify_token(token, settings)
+            return principal_from_claims(claims)
+        except AppError as exc:
+            raise HTTPException(
+                status_code=exc.status_code,
+                detail={
+                    "code": exc.code,
+                    "message": exc.message,
+                    "correlation_id": correlation,
+                },
+            ) from exc
+
     subject = (x_demo_user or request.headers.get("x-demo-user") or "kidus").lower()
     user = _DEMO_USERS.get(subject)
     if user is None:
