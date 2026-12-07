@@ -17,8 +17,11 @@ Two things are **not** solved by a normal cloud deployment:
 
 ## Option A — one Oracle Cloud Always Free VM (recommended)
 
-Oracle's Always Free ARM instance (4 OCPU / 24 GB RAM) runs the complete stack
-at **$0/month** with no sleep timeout.
+Oracle's Always Free ARM instance (A1.Flex, **2 OCPU / 12 GB RAM total** for an
+Always Free tenancy) runs the complete stack at **$0/month** with no application
+sleep timeout. Oracle may reclaim an idle Always Free VM if 95th-percentile CPU,
+network and memory stay below 20% for 7 days, so keep light traffic or a ping
+running. A1 capacity can be unavailable in some regions ("out of host capacity").
 
 1. Create an Oracle Cloud account and an ARM Ubuntu 24.04 instance.
 2. Run `bash ops/oracle-cloud-init.sh` on the VM.
@@ -100,6 +103,58 @@ DOM selector discovery must run locally: `POST http://localhost:8787/discover`.
 Review the draft, edit the org profile, set `verified: true`, and only then
 enable reads. The deployed `POST /api/v1/erp/discover` deliberately refuses
 when `ERP_CONNECTOR=edge_bridge`.
+
+## Performance numbers
+
+### Verified local baseline
+
+Measured 2026-12-07 on this machine with uvicorn + SQLite, 20 timed requests
+per endpoint after three warm-ups, loopback HTTP, seeded 10-ticket dataset:
+
+| Endpoint | p50 | p95 | max |
+| --- | --- | --- | --- |
+| `GET /health` | 0.7 ms | 1.2 ms | 1.2 ms |
+| `GET /api/v1/tickets` | 8.9 ms | 10.6 ms | 10.6 ms |
+| `GET /api/v1/tickets/1` | 7.3 ms | 9.8 ms | 9.8 ms |
+| `GET /api/v1/search?q=VPN-4042` | 9.5 ms | 14.1 ms | 14.1 ms |
+| `GET /api/v1/investigations/{id}` | 4.7 ms | 6.7 ms | 6.7 ms |
+| `POST /api/v1/investigations/{id}/ask` | 11.4 ms | 13.2 ms | 13.2 ms |
+
+These are **Verified** for the local prototype only. They are not cloud numbers.
+
+### Inferred A vs B
+
+Derived from the verified local numbers plus the architectures and the documented
+Render behavior. Treat as planning estimates, not measurements; measure once each
+is deployed.
+
+| Scenario | Option A: Oracle VM | Option B: Vercel + Render + Supabase |
+| --- | --- | --- |
+| Cold start after idle | None from the app; VM may be reclaimed if idle <20% for 7 days | **About 1 minute** after 15 minutes idle (Render documents this) |
+| Warm ticket list, server-side | ~10–20 ms p50, ~20–40 ms p95 | ~40–90 ms p50, ~100–200 ms p95 (same region) |
+| Cross-region database hop | Not applicable (local Postgres) | +100–250 ms if Supabase is in another region |
+| Browser-to-server RTT | +20–60 ms same region, +150–250 ms far away | +20–60 ms to Vercel, API call adds another hop |
+| First useful screen, warm | ~50–150 ms | ~100–300 ms same region, ~250–500 ms cross-region |
+| `@ask` with local stub | ~15–30 ms server-side | ~50–120 ms same region, ~200–400 ms cross-region |
+| `@ask` with BYOK | User's provider latency | User's provider latency; no assistant-side key |
+
+### Making Option B smooth
+
+1. **Keep the API warm.** Set the GitHub Actions secret `API_HEALTH_URL` to the
+   deployed `/health` URL. `.github/workflows/keep-warm.yml` pings every 10
+   minutes. Tradeoff: a Render Free service then runs almost all month and uses
+   roughly 720–744 of the 750 included Free instance-hours. GitHub's scheduler
+   can be delayed, so an occasional cold start is still possible. If you do not
+   set the secret, expect the documented ~1 minute wake-up after 15 minutes idle.
+2. **Co-locate the database.** Put Supabase in the same region as Render
+   (Oregon, Frankfurt or Singapore) and use the pooler connection string. This
+   is the single biggest warm-latency lever.
+3. **Keep the model local.** The default stub adds no network hop; BYOK adds your
+   provider's latency and must stay opt-in.
+4. **Bridge cost.** With `edge_bridge`, add tunnel RTT (~20–100 ms) and DOM read
+   time. Use a named tunnel near the user for consistent latency.
+5. **Avoid unpaginated lists.** The current queue renders every ticket; keep the
+   scoped set under ~50 until pagination is added.
 
 ## Configuration map
 

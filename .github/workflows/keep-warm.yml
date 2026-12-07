@@ -1,0 +1,19 @@
+name: Keep API warm
+
+# Render Free web services sleep after 15 minutes idle and take about a minute
+# to wake. A scheduled ping keeps the API warm. Set the repository secret
+# API_HEALTH_URL to your deployed /health endpoint. If unset, this is a no-op.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping deployed health endpoint
+        if: ${{ env.API_HEALTH_URL != '' }}
+        env:
+          API_HEALTH_URL: ${{ secrets.API_HEALTH_URL }}
+        run: curl -fsS --max-time 10 "$API_HEALTH_URL" > /dev/null

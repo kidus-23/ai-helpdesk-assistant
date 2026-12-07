@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Oracle Cloud Always Free ARM instance (Ubuntu 24.04, 4 OCPU / 24 GB).
+# Oracle Cloud Always Free ARM instance (Ubuntu 24.04, 2 OCPU / 12 GB total).
 # Runs the whole stack at $0/month with no sleep timeout.
 set -euo pipefail
 
