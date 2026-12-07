@@ -36,6 +36,11 @@ employee-approved closure.
   `BYOK_PROVIDER_ENABLED=true`, and environment-only key/config values. The
   local provider remains the default.
 
+Assistant sign-in is Microsoft 365 OIDC with PKCE; the ERP login stays in the
+employee's own Edge session. Sensitive text fields use AES-GCM encryption at
+rest and all public traffic is HTTPS with HSTS. See
+`docs/security-and-identity.md` and `docs/adr/0007-identity-and-encryption.md`.
+
 Live ERP discovery is **not yet verified**: no signed-in Edge session was
 available. See `docs/discovery-report.md` and `docs/adr/0004-*.md`.
 
