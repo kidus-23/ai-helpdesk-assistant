@@ -26,6 +26,8 @@ class Settings:
         "ERP_PROFILE_PATH", "config/erp_profiles/mmcytech.example.json"
     )
     edge_cdp_url: str = os.getenv("EDGE_CDP_URL", "http://127.0.0.1:9222")
+    edge_bridge_url: str = os.getenv("EDGE_BRIDGE_URL", "")
+    edge_bridge_token: str = os.getenv("EDGE_BRIDGE_TOKEN", "")
     model_default_provider: str = os.getenv("MODEL_DEFAULT_PROVIDER", "local")
     cloud_model_enabled: bool = os.getenv("CLOUD_MODEL_ENABLED", "false").lower() == "true"
     data_routing_policy: str = os.getenv("DATA_ROUTING_POLICY", "local_sensitive")

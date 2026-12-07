@@ -11,8 +11,8 @@ from ..config import get_settings
 from ..db import SessionLocal
 from ..errors import AppError
 from services.connectors.discover import discover_candidates
-from services.connectors.edge import AuthenticationRequired, EdgeSessionConnector
 from services.connectors.profile import load_profile
+from services.connectors.registry import close_connector, get_connector
 
 router = APIRouter(prefix="/erp", tags=["erp"])
 admin = require_permission("audit:read")
@@ -20,8 +20,7 @@ admin = require_permission("audit:read")
 
 def _connector():
     settings = get_settings()
-    profile = load_profile(settings.erp_profile_path)
-    return EdgeSessionConnector(profile, settings.edge_cdp_url), profile
+    return get_connector(settings), load_profile(settings.erp_profile_path)
 
 
 @router.get("/status")
@@ -46,7 +45,7 @@ def status(user: Principal = Depends(admin)) -> dict:
             "instructions": profile.auth_instructions,
         }
     finally:
-        connector.close()
+        close_connector(connector)
 
 
 @router.get("/profile")
@@ -57,6 +56,16 @@ def profile_view(user: Principal = Depends(admin)) -> dict:
 
 @router.post("/discover")
 def discover(request: Request, user: Principal = Depends(admin)) -> dict:
+    settings = get_settings()
+    if settings.erp_connector != "edge":
+        raise AppError(
+            code="ERP_DISCOVERY_LOCAL_ONLY",
+            message=(
+                "DOM discovery must run where the signed-in Edge session lives. "
+                "Use the local bridge's POST /discover endpoint and review its draft."
+            ),
+            status_code=409,
+        )
     connector, _ = _connector()
     try:
         draft = discover_candidates(connector)
@@ -68,7 +77,7 @@ def discover(request: Request, user: Principal = Depends(admin)) -> dict:
             retry_guidance="Sign in to the ERP in Microsoft Edge, then retry.",
         ) from exc
     finally:
-        connector.close()
+        close_connector(connector)
 
     with SessionLocal() as db:
         emit(
