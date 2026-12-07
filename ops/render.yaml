@@ -1,0 +1,31 @@
+# Free-tier Render blueprint for the prototype slice.
+# Create secrets in the Render dashboard; never put values in this file.
+services:
+  - type: web
+    name: helpdesk-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./ops/Dockerfile.api
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: development
+      - key: DATABASE_URL
+        sync: false
+      - key: ERP_CONNECTOR
+        value: mock
+      - key: CLOUD_MODEL_ENABLED
+        value: false
+      - key: DATA_ROUTING_POLICY
+        value: local_sensitive
+
+  - type: web
+    name: helpdesk-web
+    runtime: node
+    plan: free
+    rootDir: apps/web
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NEXT_PUBLIC_API_BASE_URL
+        sync: false
