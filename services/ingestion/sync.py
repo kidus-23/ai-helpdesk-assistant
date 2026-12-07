@@ -16,6 +16,7 @@ from apps.api.app.models import Embedding, SyncRun, Ticket, TicketAccess, Ticket
 from services.connectors.base import SourceTicket, TicketConnector
 from services.connectors.mock import MockERPConnector
 from services.retrieval.search import sparse_vector
+from services.security.crypto import encrypt_field
 
 MODEL = "lexical-baseline-v1"
 
@@ -55,7 +56,7 @@ def _upsert(
     updated = source.source_updated_at.replace(tzinfo=None)
     fields = dict(
         title=source.title,
-        description=source.description,
+        description=encrypt_field(source.description),
         status=source.status,
         priority=source.priority,
         assignment_subject=source.assignment_subject,
@@ -111,7 +112,7 @@ def _upsert(
                     ticket_id=ticket.id,
                     event_type=event["event_type"],
                     actor=event["actor"],
-                    text=event["text"],
+                    text=encrypt_field(event["text"]),
                     occurred_at=event["occurred_at"].replace(tzinfo=None),
                     outcome=event["outcome"],
                     payload={"sync_run_id": str(run_id)},

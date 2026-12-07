@@ -17,6 +17,7 @@ from .config import get_settings
 from .db import as_utc
 from .models import Ticket
 from .security import allowed_ticket_ids, authorization_for
+from services.security.crypto import decrypt_field
 
 
 def _provenance(ticket: Ticket) -> Provenance:
@@ -74,7 +75,7 @@ def ticket_detail(db: Session, ticket: Ticket, user) -> TicketDetail:
             id=str(event.id),
             event_type=event.event_type,
             actor=event.actor,
-            text=event.text,
+            text=decrypt_field(event.text) or "",
             occurred_at=as_utc(event.occurred_at),
             outcome=event.outcome,
         )
@@ -82,7 +83,7 @@ def ticket_detail(db: Session, ticket: Ticket, user) -> TicketDetail:
     ]
     return TicketDetail(
         **ticket_summary(db, ticket, user).model_dump(),
-        description=ticket.description,
+        description=decrypt_field(ticket.description) or "",
         raw_fields=ticket.raw_fields or {},
         events=events,
     )

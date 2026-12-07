@@ -10,6 +10,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from services.connectors.mock import MockERPConnector
+from services.security.crypto import encrypt_field
 
 from .config import get_settings
 from .models import Base, Ticket, TicketAccess, TicketEvent, User
@@ -78,7 +79,7 @@ def seed(db: Session) -> None:
             source_ticket_id=source.source_id,
             version=source.version,
             title=source.title,
-            description=source.description,
+            description=encrypt_field(source.description),
             status=source.status,
             priority=source.priority,
             assignment_subject=source.assignment_subject,
@@ -108,7 +109,7 @@ def seed(db: Session) -> None:
                     ticket_id=ticket.id,
                     event_type=event["event_type"],
                     actor=event["actor"],
-                    text=event["text"],
+                    text=encrypt_field(event["text"]),
                     occurred_at=event["occurred_at"].replace(tzinfo=None),
                     outcome=event["outcome"],
                     payload={},

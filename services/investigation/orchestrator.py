@@ -29,6 +29,7 @@ from contracts import (
 )
 from policy import POLICY_VERSION, require as require_permission
 from services.model_gateway.guard import filter_evidence, guard_prompt, sanitize_untrusted
+from services.security.crypto import decrypt_field, encrypt_field
 from services.model_gateway.provider import resolve_provider
 from services.retrieval.search import search_tickets
 
@@ -68,7 +69,7 @@ def _step_contract(step: InvestigationStep) -> StepContract:
         approval_required=bool(step.approval_required),
         risk_class=step.risk_class,
         status=step.status,
-        outcome=step.outcome,
+        outcome=decrypt_field(step.outcome),
         error=step.error,
         evidence_ids=list(step.evidence_ids or []),
     )
@@ -89,7 +90,7 @@ def _suggestion_contract(db: Session, suggestion: Suggestion) -> SuggestionContr
                 entity_type=item.entity_type,
                 entity_id=str(item.entity_id),
                 title=f"Evidence {item.entity_id}",
-                excerpt=item.excerpt,
+                excerpt=decrypt_field(item.excerpt) or "",
                 citation_offset=item.citation_offset,
                 success_count=0,
                 failure_count=0,
@@ -184,9 +185,10 @@ def start_investigation(
     for state in ("HistoricalSearch", "SimilarSearch", "InternalRAG", "Propose"):
         investigation.state = transition(investigation.state, state)
 
-    query = f"{symptoms} {ticket.title} {ticket.description}"
+    description = decrypt_field(ticket.description) or ""
+    query = f"{symptoms} {ticket.title} {description}"
     evidence = filter_evidence(db, user, search_tickets(db, user, query, limit=8))
-    decision = guard_prompt(symptoms, ticket_context=f"{ticket.title} {ticket.description}")
+    decision = guard_prompt(symptoms, ticket_context=f"{ticket.title} {description}")
     if not decision.allowed:
         investigation.policy_context["prompt_guard"] = {
             "code": decision.code,
@@ -217,7 +219,7 @@ def start_investigation(
             suggestion_id=suggestion.id,
             entity_type="ticket",
             entity_id=int(card.entity_id),
-            excerpt=card.excerpt,
+            excerpt=encrypt_field(card.excerpt),
             citation_offset=card.citation_offset,
             relevance=card.relevance,
             authorization_snapshot=user.model_dump(),
@@ -340,7 +342,7 @@ def record_step(
     investigation.state = transition(investigation.state, "ExecutingReadOnly")
     investigation.state = transition(investigation.state, "RecordResult")
     step.status = str(payload.get("status", "executed"))
-    step.outcome = result["result"]
+    step.outcome = encrypt_field(result["result"])
     if payload.get("confirm_success"):
         investigation.state = transition(investigation.state, "SuccessConfirmed")
     else:
@@ -394,7 +396,7 @@ def decide_approval(
         approval.result = result
         if step is not None:
             step.status = "executed"
-            step.outcome = result["result"]
+            step.outcome = encrypt_field(result["result"])
         investigation.state = transition(investigation.state, "ExecutingApproved")
         investigation.state = transition(investigation.state, "RecordResult")
         investigation.state = transition(investigation.state, "AwaitingEmployee")

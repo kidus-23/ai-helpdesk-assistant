@@ -7,6 +7,11 @@ from fastapi.testclient import TestClient
 os.environ.setdefault(
     "DATABASE_URL", "sqlite:///" + os.path.join(tempfile.mkdtemp(), "helpdesk-tests.db")
 )
+# Deterministic test-only key; production keys come from a secret manager.
+os.environ.setdefault(
+    "FIELD_ENCRYPTION_KEY",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+)
 
 from apps.api.app.db import engine, init_db  # noqa: E402
 from apps.api.app.main import app  # noqa: E402

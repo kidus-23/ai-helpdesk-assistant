@@ -16,6 +16,7 @@ from apps.api.app.db import as_utc
 from apps.api.app.models import Ticket
 from apps.api.app.security import allowed_ticket_ids
 from contracts import EvidenceCard, Principal, Provenance
+from services.security.crypto import decrypt_field
 
 STOPWORDS = {
     "a", "an", "and", "are", "for", "from", "in", "is", "it", "of", "on",
@@ -84,10 +85,11 @@ def _excerpt(text: str, query: str) -> tuple[str, int]:
 def score_ticket(query: str, ticket: Ticket, *, now: datetime | None = None) -> dict[str, float]:
     query_tokens = tokenize(query)
     query_vector = sparse_vector(query)
+    description = decrypt_field(ticket.description) or ""
     title_vector = sparse_vector(ticket.title)
-    description_vector = sparse_vector(ticket.description)
-    event_text = " ".join(event.text for event in ticket.events)
-    combined_vector = sparse_vector(f"{ticket.title} {ticket.description} {event_text}")
+    description_vector = sparse_vector(description)
+    event_text = " ".join(decrypt_field(event.text) or "" for event in ticket.events)
+    combined_vector = sparse_vector(f"{ticket.title} {description} {event_text}")
 
     exact = (
         sum(1 for token in query_tokens if token in combined_vector) / len(query_tokens)
@@ -119,8 +121,10 @@ def score_ticket(query: str, ticket: Ticket, *, now: datetime | None = None) -> 
     return features
 
 
-def _card(ticket: Ticket, features: dict[str, float], query: str) -> EvidenceCard:
-    excerpt, offset = _excerpt(ticket.description or "", query)
+def _card(
+    ticket: Ticket, features: dict[str, float], query: str, description: str
+) -> EvidenceCard:
+    excerpt, offset = _excerpt(description, query)
     successes, failures = _counts(ticket)
     reason_parts = [
         f"{name.replace('_', ' ')} {value:.2f}"
@@ -180,4 +184,7 @@ def search_tickets(
         )
     )
     top = scored[:limit]
-    return [_card(ticket, features, query) for ticket, features in top]
+    return [
+        _card(ticket, features, query, decrypt_field(ticket.description) or "")
+        for ticket, features in top
+    ]

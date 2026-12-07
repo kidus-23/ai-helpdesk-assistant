@@ -20,6 +20,7 @@ from apps.api.app.models import (
 from contracts import ClosureDraft, Principal
 from services.connectors.base import ActionApprovalContext, ApprovedClosure
 from services.connectors.registry import close_connector, get_connector
+from services.security.crypto import decrypt_field, encrypt_field
 
 from .state import transition
 
@@ -52,9 +53,9 @@ def _contract(row: ClosureDraftRow) -> ClosureDraft:
     return ClosureDraft(
         id=str(row.id),
         investigation_id=str(row.investigation_id),
-        issue_identification_method=row.issue_identification_method or "",
-        problem_description=row.problem_description or "",
-        solution_provided=row.solution_provided or "",
+        issue_identification_method=decrypt_field(row.issue_identification_method) or "",
+        problem_description=decrypt_field(row.problem_description) or "",
+        solution_provided=decrypt_field(row.solution_provided) or "",
         evidence_refs=list(row.evidence_refs or []),
         factuality=dict(row.factuality or {}),
         review_state=row.review_state,
@@ -112,7 +113,7 @@ def generate_draft(
         else []
     )
     refs = [str(row.id) for row in evidence_rows]
-    titles = [row.excerpt[:120] for row in evidence_rows[:3]]
+    titles = [(decrypt_field(row.excerpt) or "")[:120] for row in evidence_rows[:3]]
 
     issue = (
         "Identified from the investigation evidence: "
@@ -128,7 +129,11 @@ def generate_draft(
         .order_by(InvestigationStep.seq)
         .all()
     )
-    executed = [step.outcome for step in steps if step.status == "executed" and step.outcome]
+    executed = [
+        decrypt_field(step.outcome) or ""
+        for step in steps
+        if step.status == "executed" and step.outcome
+    ]
     solution = (
         "Verified steps: " + "; ".join(executed) if executed
         else "The employee confirmed successful resolution of the reported issue."
@@ -136,9 +141,9 @@ def generate_draft(
 
     row = ClosureDraftRow(
         investigation_id=investigation_id,
-        issue_identification_method=issue,
-        problem_description=problem,
-        solution_provided=solution,
+        issue_identification_method=encrypt_field(issue),
+        problem_description=encrypt_field(problem),
+        solution_provided=encrypt_field(solution),
         evidence_refs=refs,
         factuality=_factuality(issue, problem, solution, refs),
         review_state="draft",
@@ -183,11 +188,11 @@ def update_draft(
         "solution_provided",
     ):
         if field in sections:
-            setattr(row, field, str(sections[field])[:4000])
+            setattr(row, field, encrypt_field(str(sections[field])[:4000]))
     row.factuality = _factuality(
-        row.issue_identification_method,
-        row.problem_description,
-        row.solution_provided,
+        decrypt_field(row.issue_identification_method) or "",
+        decrypt_field(row.problem_description) or "",
+        decrypt_field(row.solution_provided) or "",
         list(row.evidence_refs or []),
     )
     db.commit()
@@ -219,9 +224,9 @@ def approve_draft(
     row.approved_at = utcnow()
     closure = ApprovedClosure(
         source_id=f"investigation:{investigation_id}",
-        issue_identification_method=row.issue_identification_method,
-        problem_description=row.problem_description,
-        solution_provided=row.solution_provided,
+        issue_identification_method=decrypt_field(row.issue_identification_method) or "",
+        problem_description=decrypt_field(row.problem_description) or "",
+        solution_provided=decrypt_field(row.solution_provided) or "",
     )
     approval = ActionApprovalContext(
         approver=user.subject,

@@ -14,6 +14,7 @@ from services.model_gateway.guard import (
 )
 from services.model_gateway.provider import resolve_provider
 from services.retrieval.search import search_tickets
+from services.security.crypto import decrypt_field
 
 from .orchestrator import _investigation as owned_investigation
 
@@ -29,7 +30,7 @@ def ask(
     investigation = owned_investigation(db, user, investigation_id)
     ticket = db.query(Ticket).filter(Ticket.id == investigation.ticket_id).first()
     ticket_context = (
-        f"{ticket.title if ticket else ''} {ticket.description if ticket else ''} "
+        f"{ticket.title if ticket else ''} {(decrypt_field(ticket.description) or '') if ticket else ''} "
         f"{investigation.symptoms or ''} {investigation.environment or ''}"
     )
     titles = [

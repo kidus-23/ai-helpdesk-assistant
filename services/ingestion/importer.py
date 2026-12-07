@@ -22,6 +22,7 @@ from apps.api.app.models import (
 from contracts import ImportReport
 
 from .normalize import PARSER_VERSION, map_columns, normalize_row
+from services.security.crypto import encrypt_field
 
 MAX_FILE_BYTES = 5 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".csv", ".tsv", ".xlsx", ".xls"}
@@ -180,7 +181,7 @@ def import_export(
         resolution = mapped.get("resolution", "")
         shared = dict(
             title=mapped["title"],
-            description=mapped.get("description", ""),
+            description=encrypt_field(mapped.get("description", "")),
             status=mapped.get("status", "assigned"),
             priority=mapped.get("priority", "normal"),
             assignment_subject=mapped.get("assignment_subject"),
@@ -229,7 +230,7 @@ def import_export(
                     ticket_id=ticket_id,
                     event_type="resolution",
                     actor=mapped.get("assignment_subject") or "legacy_export",
-                    text=resolution,
+                    text=encrypt_field(resolution),
                     occurred_at=source_updated_at,
                     outcome=mapped.get("outcome", "neutral"),
                     payload={"import_run_id": str(run.id)},
