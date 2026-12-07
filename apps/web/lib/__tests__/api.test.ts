@@ -3,6 +3,7 @@ import { apiGet, ApiRequestError } from "../api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  sessionStorage.removeItem("hd-id-token");
 });
 
 describe("apiGet", () => {
@@ -20,6 +21,24 @@ describe("apiGet", () => {
       expect.stringContaining("/api/v1/me"),
       expect.objectContaining({
         headers: expect.objectContaining({ "X-Demo-User": "kidus" }),
+      }),
+    );
+  });
+
+  it("sends the Microsoft identity token when signed in", async () => {
+    sessionStorage.setItem("hd-id-token", "id-token-123");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ subject: "m365-user" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await apiGet("/api/v1/me", "m365-user");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining("/api/v1/me"),
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Bearer id-token-123" }),
       }),
     );
   });

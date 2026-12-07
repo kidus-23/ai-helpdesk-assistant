@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isAuthConfigured } from "@/lib/auth";
 import { DEMO_USERS, useIdentity } from "./IdentityProvider";
 
 const LINKS = [
@@ -13,7 +14,7 @@ const LINKS = [
 
 export function AppHeader() {
   const pathname = usePathname();
-  const { user, setUser } = useIdentity();
+  const { user, displayName, authMode, setUser, signIn, signOut } = useIdentity();
 
   return (
     <header className="hd-header">
@@ -35,20 +36,37 @@ export function AppHeader() {
       </nav>
       <div className="hd-header-right">
         <span className="hd-mono hd-version">v0.1.0 · local_sensitive</span>
-        <div className="hd-identity">
-          <label htmlFor="identity-select">Acting as</label>
-          <select
-            id="identity-select"
-            value={user}
-            onChange={(event) => setUser(event.target.value)}
-          >
-            {DEMO_USERS.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </div>
+        {isAuthConfigured() ? (
+          <div className="hd-identity">
+            {authMode === "oidc" ? (
+              <>
+                <span className="hd-mono" title={user}>{displayName}</span>
+                <button type="button" className="hd-btn" data-variant="quiet" onClick={signOut}>
+                  Sign out
+                </button>
+              </>
+            ) : (
+              <button type="button" className="hd-btn" onClick={signIn}>
+                Sign in with Microsoft
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="hd-identity">
+            <label htmlFor="identity-select">Acting as</label>
+            <select
+              id="identity-select"
+              value={user}
+              onChange={(event) => setUser(event.target.value)}
+            >
+              {DEMO_USERS.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
     </header>
   );

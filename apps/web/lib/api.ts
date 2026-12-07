@@ -1,4 +1,5 @@
 import type { ApiError } from "./types";
+import { getIdToken } from "./auth";
 
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
@@ -25,12 +26,14 @@ async function request<T>(
   init?: RequestInit,
 ): Promise<T> {
   const isForm = typeof FormData !== "undefined" && init?.body instanceof FormData;
+  const token = getIdToken();
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     cache: "no-store",
     headers: {
       ...(isForm ? {} : { "Content-Type": "application/json" }),
       "X-Demo-User": user,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init?.headers ?? {}),
     },
   });
