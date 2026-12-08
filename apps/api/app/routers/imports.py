@@ -13,7 +13,7 @@ from ..db import get_db
 from ..errors import AppError
 from ..models import ImportRowError, ImportRun
 from services.connectors.profile import load_profile
-from services.ingestion.importer import import_export
+from services.ingestion.importer import MAX_FILE_BYTES, import_export
 
 router = APIRouter(prefix="/imports", tags=["imports"])
 write_imports = require_permission("import:write")
@@ -26,7 +26,9 @@ def upload_export(
     user: Principal = Depends(write_imports),
     db: Session = Depends(get_db),
 ) -> ImportReport:
-    payload = file.file.read()
+    # Read one byte past the limit so oversized uploads are rejected without
+    # ever buffering the whole body in memory. parse_file() rejects the payload.
+    payload = file.file.read(MAX_FILE_BYTES + 1)
     correlation = getattr(request.state, "correlation_id", "unknown")
     try:
         profile = load_profile(get_settings().erp_profile_path)
