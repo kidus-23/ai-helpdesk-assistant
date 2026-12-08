@@ -372,6 +372,8 @@ def decide_approval(
     investigation = _investigation(db, user, approval.investigation_id)
     if approval.decision != "pending":
         raise AppError("APPROVAL_ALREADY_DECIDED", "This request is already decided.", 409)
+    if approval.expires_at is not None and approval.expires_at < utcnow():
+        raise AppError("APPROVAL_EXPIRED", "This approval request has expired.", 409)
 
     step = (
         db.query(InvestigationStep).filter(InvestigationStep.id == approval.step_id).first()

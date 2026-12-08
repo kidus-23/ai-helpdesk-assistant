@@ -1,4 +1,8 @@
+from datetime import timedelta
+
+from apps.api.app.db import SessionLocal, utcnow
 from apps.api.app.errors import AppError
+from apps.api.app.models import ActionApproval
 from services.investigation.tools import execute_tool
 
 
@@ -81,6 +85,41 @@ def test_approval_then_execution_records_approver(client):
     ).json()[0]
     assert decision["decision"] == "approved"
     assert decision["approver"] == "kidus"
+
+
+def test_expired_approval_cannot_execute_action(client):
+    investigation = _start(client)
+    client.post(
+        f"/api/v1/investigations/{investigation['id']}/steps",
+        json={
+            "planned_action": "Set priority to high",
+            "risk_class": "modifying",
+            "parameters": {"field": "priority", "value": "high"},
+        },
+        headers={"X-Demo-User": "kidus"},
+    )
+    approval_id = client.get(
+        f"/api/v1/investigations/{investigation['id']}/approvals",
+        headers={"X-Demo-User": "kidus"},
+    ).json()[0]["id"]
+    with SessionLocal() as db:
+        approval = db.query(ActionApproval).filter(ActionApproval.id == approval_id).first()
+        approval.expires_at = utcnow() - timedelta(minutes=1)
+        db.commit()
+
+    expired = client.post(
+        f"/api/v1/actions/{approval_id}/approval",
+        json={"decision": "approved"},
+        headers={"X-Demo-User": "kidus"},
+    )
+    assert expired.status_code == 409
+    assert expired.json()["code"] == "APPROVAL_EXPIRED"
+
+    recorded = client.get(
+        f"/api/v1/investigations/{investigation['id']}/approvals",
+        headers={"X-Demo-User": "kidus"},
+    ).json()[0]
+    assert recorded["decision"] == "pending"
 
 
 def test_denied_approval_skips_action(client):
