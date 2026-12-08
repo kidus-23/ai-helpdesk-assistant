@@ -62,6 +62,15 @@ def test_claims_map_to_least_privilege_principal():
     assert principal.auth_mode == "oidc"
 
 
+def test_directory_role_names_can_be_mapped_per_organisation(monkeypatch):
+    monkeypatch.setenv("AUTH_ROLE_MAP", '{"helpdesk agent": "support_lead"}')
+    monkeypatch.setenv("AUTH_ROLES_CLAIM", "directoryRoles")
+    claims = dict(CLAIMS)
+    claims["directoryRoles"] = ["Helpdesk Agent"]
+    principal = oidc.principal_from_claims(claims)
+    assert principal.roles == ["support_lead"]
+
+
 def test_production_requires_bearer_token(client, monkeypatch):
     app.dependency_overrides[get_settings] = lambda: Settings(
         app_env="production",

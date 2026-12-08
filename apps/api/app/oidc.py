@@ -7,6 +7,8 @@ and never reads cookies, tokens, or MFA material from the browser.
 
 from __future__ import annotations
 
+import json
+import os
 from functools import lru_cache
 
 import httpx
@@ -25,6 +27,31 @@ ROLE_MAP = {
     "administrator": "admin",
     "helpdeskadmin": "admin",
 }
+
+ALLOWED_ROLES = {"employee", "support_lead", "admin"}
+
+
+def _role_map() -> dict[str, str]:
+    """Allow an organisation to map its own directory role names."""
+    raw = os.getenv("AUTH_ROLE_MAP", "")
+    if not raw:
+        return ROLE_MAP
+    try:
+        mapping = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise AppError(
+            code="AUTH_ROLE_MAP_INVALID",
+            message="AUTH_ROLE_MAP is not valid JSON.",
+            status_code=500,
+        ) from exc
+    result = {str(key).strip().lower(): str(value) for key, value in mapping.items()}
+    if any(value not in ALLOWED_ROLES for value in result.values()):
+        raise AppError(
+            code="AUTH_ROLE_MAP_INVALID",
+            message="AUTH_ROLE_MAP values must be employee, support_lead or admin.",
+            status_code=500,
+        )
+    return result
 
 
 @lru_cache(maxsize=8)
@@ -77,12 +104,15 @@ def verify_token(token: str, settings: Settings) -> dict:
 
 def principal_from_claims(claims: dict) -> Principal:
     """Map verified claims to the assistant's least-privilege RBAC model."""
+    role_map = _role_map()
+    roles_claim = os.getenv("AUTH_ROLES_CLAIM", "roles")
+    teams_claim = os.getenv("AUTH_TEAMS_CLAIM", "teams")
     roles = {
-        ROLE_MAP[str(item).strip().lower()]
-        for item in (claims.get("roles") or [])
-        if str(item).strip().lower() in ROLE_MAP
+        role_map[str(item).strip().lower()]
+        for item in (claims.get(roles_claim) or [])
+        if str(item).strip().lower() in role_map
     }
-    teams = claims.get("teams") or []
+    teams = claims.get(teams_claim) or []
     if isinstance(teams, str):
         teams = [item.strip() for item in teams.split(",") if item.strip()]
     subject = str(claims.get("oid") or claims.get("sub") or "")
