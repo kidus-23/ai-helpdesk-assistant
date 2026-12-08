@@ -59,6 +59,17 @@ def test_imported_tickets_respect_grants_and_quarantine(client):
     assert imported["provenance"]["source_reference"].startswith("legacy:exports.csv")
 
 
+def test_oversized_upload_is_rejected(client):
+    response = client.post(
+        "/api/v1/imports",
+        files={"file": ("huge.csv", io.BytesIO(b"x" * (5 * 1024 * 1024 + 1)), "text/csv")},
+        headers={"X-Demo-User": "admin"},
+    )
+    assert response.status_code == 400
+    assert response.json()["code"] == "INVALID_IMPORT_FILE"
+    assert "5 MB import limit" in response.json()["message"]
+
+
 def test_rejected_file_records_audit_event(client):
     response = client.post(
         "/api/v1/imports",
