@@ -50,6 +50,26 @@ def test_parse_file_rejects_unsupported_type():
         assert "unsupported file type" in str(exc)
 
 
+def test_reassignment_replaces_stale_import_grants():
+    reassigned = CSV.replace(b"DNS fails on VPN", b"DNS fails on VPN again").replace(
+        b",kidus,it-support,", b",maya,it-support,"
+    )
+    init_db()
+    with SessionLocal() as db:
+        import_export(db, filename="first.csv", payload=CSV, actor="admin")
+        report = import_export(db, filename="second.csv", payload=reassigned, actor="admin")
+        assert report.rows_updated == 1
+
+        ticket = (
+            db.query(Ticket)
+            .filter(Ticket.source_ticket_id == "LEG-9001")
+            .first()
+        )
+        grants = {grant.principal for grant in ticket.access_entries}
+        assert grants == {"maya", "it-support"}
+        assert "kidus" not in grants
+
+
 def test_import_is_idempotent_and_quarantines_unknown_acl():
     init_db()
     with SessionLocal() as db:

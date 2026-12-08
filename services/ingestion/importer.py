@@ -226,6 +226,22 @@ def import_export(
             for field, value in shared.items():
                 setattr(current, field, value)
             current.version = (current.version or 1) + 1
+            # Assignment is mutable, so the grants derived from it must be too.
+            # Replace only grants this importer owns; externally managed grants
+            # are left untouched.
+            db.query(TicketAccess).filter(
+                TicketAccess.ticket_id == current.id,
+                TicketAccess.provenance.like("legacy-import:%"),
+            ).delete(synchronize_session=False)
+            for principal, access_type in grants:
+                db.add(
+                    TicketAccess(
+                        ticket_id=current.id,
+                        principal=principal,
+                        access_type=access_type,
+                        provenance=f"legacy-import:{run.id}",
+                    )
+                )
             counts["rows_updated"] += 1
             ticket_id = current.id
 
