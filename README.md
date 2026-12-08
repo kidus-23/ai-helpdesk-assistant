@@ -129,6 +129,8 @@ Each phase has an entry in [docs/adr](docs/adr). ADR 0001 explains why SQLite an
 
 The commit history is part of the deliverable. Messages describe what changed in each block, reviews were posted on the pull requests, and small follow-up fixes were committed afterwards. That is deliberate. It makes the order of decisions visible.
 
+The ERP layer is configuration, not code. A JSON profile in `config/erp_profiles` holds the URLs, selectors, ticket-id pattern, status words, date format, spreadsheet column aliases and field mapping. Two examples ship with the repo: one for MMCY and one synthetic organisation with different identifiers and column names. Set `ERP_PROFILE_PATH` to switch. Directory role names are mapped with `AUTH_ROLE_MAP`, `AUTH_ROLES_CLAIM` and `AUTH_TEAMS_CLAIM`. See ADR 0008 and the profile README.
+
 ## Deployment without a bill
 
 The managed free path uses Vercel for the web app, Render for the API, Supabase for Postgres, and Cloudflare Access and Tunnel for identity and the local Edge bridge. A scheduled GitHub Actions workflow pings `/health` every ten minutes to reduce Render's cold starts. The tradeoff and the timings are in [docs/deployment.md](docs/deployment.md).
