@@ -8,9 +8,11 @@ from sqlalchemy.orm import Session
 
 from ..audit import emit
 from ..auth import require_permission
+from ..config import get_settings
 from ..db import get_db
 from ..errors import AppError
 from ..models import ImportRowError, ImportRun
+from services.connectors.profile import load_profile
 from services.ingestion.importer import import_export
 
 router = APIRouter(prefix="/imports", tags=["imports"])
@@ -27,8 +29,13 @@ def upload_export(
     payload = file.file.read()
     correlation = getattr(request.state, "correlation_id", "unknown")
     try:
+        profile = load_profile(get_settings().erp_profile_path)
         report = import_export(
-            db, filename=file.filename or "export.csv", payload=payload, actor=user.subject
+            db,
+            filename=file.filename or "export.csv",
+            payload=payload,
+            actor=user.subject,
+            aliases=profile.import_aliases or None,
         )
     except ValueError as exc:
         db.rollback()

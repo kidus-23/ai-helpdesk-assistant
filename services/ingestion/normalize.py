@@ -41,13 +41,20 @@ def _key(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", value.strip().lower()).strip()
 
 
-def map_columns(headers: list[str]) -> dict[int, str]:
+def map_columns(
+    headers: list[str], aliases: dict[str, list[str]] | None = None
+) -> dict[int, str]:
     """Map column positions to logical fields, keeping unknown columns raw."""
+    combined = dict(ALIASES)
+    if aliases:
+        combined.update(
+            {field: tuple(str(item) for item in values) for field, values in aliases.items()}
+        )
     mapping: dict[int, str] = {}
     for index, header in enumerate(headers):
         normalized = _key(header)
-        for field, aliases in ALIASES.items():
-            if normalized in aliases:
+        for field, aliases_for_field in combined.items():
+            if normalized in aliases_for_field:
                 mapping[index] = field
                 break
     return mapping

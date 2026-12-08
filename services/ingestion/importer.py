@@ -109,7 +109,12 @@ def _report(run: ImportRun, *, idempotent: bool) -> ImportReport:
 
 
 def import_export(
-    db: Session, *, filename: str, payload: bytes, actor: str
+    db: Session,
+    *,
+    filename: str,
+    payload: bytes,
+    actor: str,
+    aliases: dict[str, list[str]] | None = None,
 ) -> ImportReport:
     """Import a legacy export. Re-uploading the same bytes is a no-op."""
     fingerprint = hashlib.sha256(payload).hexdigest()
@@ -118,7 +123,7 @@ def import_export(
         return _report(existing, idempotent=True)
 
     headers, rows = parse_file(filename, payload)
-    mapping = map_columns(headers)
+    mapping = map_columns(headers, aliases)
 
     run = ImportRun(
         filename=filename,
