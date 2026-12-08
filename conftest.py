@@ -12,6 +12,8 @@ os.environ.setdefault(
     "FIELD_ENCRYPTION_KEY",
     "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
 )
+# Tests exercise the local identity shim; deployment configs never set this.
+os.environ.setdefault("DEMO_MODE", "true")
 
 from apps.api.app.db import engine, init_db  # noqa: E402
 from apps.api.app.main import app  # noqa: E402

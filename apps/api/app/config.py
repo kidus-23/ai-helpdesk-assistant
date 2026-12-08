@@ -22,6 +22,9 @@ class Settings:
         os.getenv("ERP_REFRESH_MIN_INTERVAL_SECONDS", "300")
     )
     auth_enabled: bool = os.getenv("AUTH_ENABLED", "false").lower() == "true"
+    # Local-only identity shim. Must be explicitly enabled; it must never be the
+    # default for a deployed instance because the identity comes from a header.
+    demo_mode: bool = os.getenv("DEMO_MODE", "false").lower() == "true"
     auth_issuer_url: str = os.getenv(
         "AUTH_ISSUER_URL", "https://login.microsoftonline.com/common/v2.0"
     )

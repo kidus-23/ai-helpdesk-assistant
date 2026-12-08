@@ -9,7 +9,13 @@ services:
     healthCheckPath: /health
     envVars:
       - key: APP_ENV
-        value: development
+        value: production
+      - key: AUTH_ENABLED
+        value: true
+      - key: AUTH_ISSUER_URL
+        sync: false
+      - key: AUTH_CLIENT_ID
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: ERP_CONNECTOR

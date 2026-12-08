@@ -8,10 +8,13 @@ manual export. The local provider is a stub, so no paid model is required.
 
 Two things are **not** solved by a normal cloud deployment:
 
-1. **Real authentication is not implemented.** `APP_ENV=production` currently
-   refuses the development identity header. Keep `APP_ENV=development` and put
-   an identity-aware proxy (**Cloudflare Access**, free up to 50 users) in front
-   of the public URL. This is a prototype posture, not production auth.
+1. **Application authentication is required.** Deployed instances must run with
+   `AUTH_ENABLED=true` and `DEMO_MODE=false`, with `AUTH_ISSUER_URL` and
+   `AUTH_CLIENT_ID` configured for your tenant. The `X-Demo-User` header is a
+   local-only shim that is disabled by default. An identity-aware proxy
+   (**Cloudflare Access**, free up to 50 users) can add a second layer, but does
+   not replace application authentication: it verifies the person, not the
+   application role.
 2. **The ERP requires the employee's signed-in Microsoft Edge session.** A cloud
    host cannot see that session. Use the local Edge bridge described below.
 
@@ -29,7 +32,8 @@ running. A1 capacity can be unavailable in some regions ("out of host capacity")
    - `DATABASE_URL=postgresql+psycopg://helpdesk:<password>@postgres:5432/helpdesk`
    - `POSTGRES_PASSWORD=<same password>`
    - `NEXT_PUBLIC_API_BASE_URL=http://<vm-public-ip>:8000`
-   - `APP_ENV=development` (prototype; protect with Cloudflare Access)
+   - `APP_ENV=production`, `AUTH_ENABLED=true`, `DEMO_MODE=false` and the
+     tenant's `AUTH_ISSUER_URL` / `AUTH_CLIENT_ID`
 4. `docker compose up -d --build`
 5. Web: `http://<vm-public-ip>:3000`, API: `http://<vm-public-ip>:8000/health`.
 6. Optional local model: `docker compose --profile local-llm up -d` then pull a
@@ -61,7 +65,8 @@ Steps:
 3. Deploy `apps/web` to Vercel with root directory `apps/web` and
    `NEXT_PUBLIC_API_BASE_URL` pointing at the Render API.
 4. Put both hosts behind Cloudflare Access with email OTP so only your team can
-   reach them. Keep `APP_ENV=development` until real OIDC lands.
+   reach them, and configure OIDC on the API (`AUTH_ENABLED=true`,
+   `DEMO_MODE=false`). Do not rely on the proxy alone for application roles.
 5. BYOK: each employee supplies their own key through `BYOK_API_KEY` in their
    own environment. It is never committed, logged, or sent to the browser.
 
@@ -165,7 +170,7 @@ is deployed.
 | `ERP_CONNECTOR` | `mock` | `mock` or `edge_bridge` | `mock` or `edge_bridge` |
 | `EDGE_CDP_URL` | `http://127.0.0.1:9222` | unused with bridge | unused with bridge |
 | `EDGE_BRIDGE_URL` | unused | Cloudflare Tunnel URL | Cloudflare Tunnel URL |
-| `APP_ENV` | `development` | `development` | `development` |
+| `APP_ENV` / `AUTH_ENABLED` / `DEMO_MODE` | `development` / `false` / `true` (local only) | `production` / `true` / `false` | `production` / `true` / `false` |
 
 ## Cost and honest limits
 
