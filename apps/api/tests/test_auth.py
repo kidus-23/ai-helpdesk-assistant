@@ -2,7 +2,8 @@ import pytest
 from fastapi import HTTPException
 
 from apps.api.app.auth import get_current_user
-from apps.api.app.config import Settings
+from apps.api.app.config import Settings, get_settings
+from apps.api.app.main import app
 from services.connectors.mock import MockERPConnector
 
 
@@ -28,12 +29,22 @@ def test_unknown_identity_rejected(client):
     assert response.json()["code"] == "UNKNOWN_PRINCIPAL"
 
 
+def test_demo_header_requires_explicit_opt_in(client):
+    app.dependency_overrides[get_settings] = lambda: Settings(demo_mode=False)
+    try:
+        response = client.get("/api/v1/me", headers={"X-Demo-User": "admin"})
+    finally:
+        app.dependency_overrides.clear()
+    assert response.status_code == 401
+    assert response.json()["code"] == "AUTH_REQUIRED"
+
+
 def test_development_identity_disabled_in_production(request_stub):
     with pytest.raises(HTTPException) as exc:
         get_current_user(
             request=request_stub,
             x_demo_user="kidus",
-            settings=Settings(app_env="production"),
+            settings=Settings(app_env="production", demo_mode=False),
         )
     assert exc.value.status_code == 401
 

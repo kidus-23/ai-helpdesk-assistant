@@ -75,6 +75,7 @@ def test_production_requires_bearer_token(client, monkeypatch):
     app.dependency_overrides[get_settings] = lambda: Settings(
         app_env="production",
         auth_enabled=True,
+        demo_mode=False,
         auth_client_id="client-id",
     )
     try:
