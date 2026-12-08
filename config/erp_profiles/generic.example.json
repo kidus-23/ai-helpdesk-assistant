@@ -1,0 +1,65 @@
+{
+  "organization": "Example Corp",
+  "base_url": "https://helpdesk.example.org/tickets",
+  "login_url": null,
+  "session_mode": "edge_cdp",
+  "detail_url_template": "{base_url}/detail/{id}",
+  "auth_instructions": "Open Microsoft Edge, navigate to https://helpdesk.example.org/tickets, sign in normally, then return to the assistant and retry. The assistant never signs in for you.",
+  "ticket_id_pattern": "\\b(?:SR|TKT)[-#]?\\d{4,}\\b",
+  "status_values": ["new", "working", "fixed", "closed"],
+  "priority_values": ["p1", "p2", "p3", "p4"],
+  "date_pattern": "\\d{2}/\\d{2}/\\d{4}",
+  "import_aliases": {
+    "ticket_id": ["service request", "sr number", "reference"],
+    "title": ["summary", "short description"],
+    "assignee": ["assigned engineer", "owner"],
+    "status": ["state", "stage"],
+    "priority": ["urgency"]
+  },
+  "selectors": {
+    "ticket_row": "",
+    "ticket_id": "",
+    "title": "",
+    "status": "",
+    "priority": "",
+    "assignee": "",
+    "team": "",
+    "updated_at": "",
+    "detail_link": "",
+    "description": "",
+    "event_item": ""
+  },
+  "field_map": {
+    "ticket_id": "source_id",
+    "title": "title",
+    "status": "status",
+    "priority": "priority",
+    "assignee": "assignment_subject",
+    "team": "assignment_team",
+    "updated_at": "source_updated_at",
+    "description": "description"
+  },
+  "capabilities": {
+    "read_tickets": false,
+    "list_changes": false,
+    "submit_closure": false
+  },
+  "actions": {
+    "post_closure": {
+      "enabled": false,
+      "verified": false,
+      "open_compose": "",
+      "source_id_field": "",
+      "issue_field": "",
+      "problem_field": "",
+      "solution_field": "",
+      "submit_button": ""
+    }
+  },
+  "verified": false,
+  "verified_at": null,
+  "verified_by": null,
+  "evidence": [
+    "Synthetic example. Replace every URL, pattern, selector and alias with values observed in the target organisation before verification."
+  ]
+}

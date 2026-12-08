@@ -2,9 +2,28 @@
 
 Each organization gets one JSON file in this directory. The assistant reads the
 profile named by `ERP_PROFILE_PATH` (default: `config/erp_profiles/mmcytech.example.json`).
-Copy the example, change `organization`, `base_url`, `auth_instructions`, and the
-verified selectors, then point the environment variable at your file. Nothing
-about the connector code is specific to one organization.
+Copy `generic.example.json`, change the values, and point the environment
+variable at your file. Nothing about the connector code is specific to one
+organization. The two examples are deliberately different so you can see which
+fields are meant to change.
+
+## What can be changed without touching code
+
+| Profile field | Controls |
+| --- | --- |
+| `base_url`, `login_url`, `detail_url_template` | Where the signed-in Edge tab lives and how a detail URL is built. |
+| `auth_instructions` | The message shown when no signed-in session is found. |
+| `selectors` | DOM selectors for rows, fields, links and events. Empty until verified. |
+| `field_map` | Maps logical fields such as `assignee` onto ticket fields. Allowed targets are `source_id`, `title`, `status`, `priority`, `assignment_subject`, `assignment_team`, `source_updated_at` and `description`. It is applied when rows are read. |
+| `ticket_id_pattern` | The regex discovery uses to recognise ticket identifiers. |
+| `status_values`, `priority_values`, `date_pattern` | The tokens discovery looks for when proposing selectors. |
+| `import_aliases` | Extra spreadsheet column names for legacy CSV/XLSX imports. |
+| `capabilities`, `actions` | Which reads and writes the organisation permits. Both stay false until verified. |
+| `organization`, `evidence`, `verified*` | Human review record. The connector refuses to read while `verified` is false. |
+
+Directory roles come from the identity provider and can be mapped with
+`AUTH_ROLE_MAP`, `AUTH_ROLES_CLAIM` and `AUTH_TEAMS_CLAIM` in the environment.
+That keeps organisation-specific group names out of the code as well.
 
 ## Rules
 

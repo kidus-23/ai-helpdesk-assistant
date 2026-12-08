@@ -13,9 +13,8 @@ from apps.api.app.errors import AppError
 from .edge import AuthenticationRequired, EdgeSessionConnector
 from .profile import ERPProfile
 
-ID_PATTERN = re.compile(r"\b(?:INC|HD|TK|TKT|CASE)[-#]?\d{3,}\b", re.I)
-STATUS_WORDS = {"open", "assigned", "in progress", "resolved", "closed", "pending"}
-PRIORITY_WORDS = {"critical", "high", "medium", "low"}
+DEFAULT_ID_PATTERN = r"\b(?:INC|HD|TK|TKT|CASE)[-#]?\d{3,}\b"
+DEFAULT_DATE_PATTERN = r"\d{4}[-/]\d{2}[-/]\d{2}"
 
 _PROBE = """() => {
   const result = [];
@@ -57,6 +56,12 @@ def discover_candidates(connector: EdgeSessionConnector) -> dict:
     except AppError:
         raise
 
+    profile = connector.profile
+    id_pattern = re.compile(profile.ticket_id_pattern or DEFAULT_ID_PATTERN, re.I)
+    date_pattern = re.compile(profile.date_pattern or DEFAULT_DATE_PATTERN)
+    status_words = {word.strip().lower() for word in profile.status_values}
+    priority_words = {word.strip().lower() for word in profile.priority_values}
+
     nodes = page.evaluate(_PROBE)
     draft: dict[str, str] = {}
     evidence: list[str] = []
@@ -66,20 +71,19 @@ def discover_candidates(connector: EdgeSessionConnector) -> dict:
         selector = _selector_for(item)
         if not selector:
             continue
-        if "ticket_id" not in draft and ID_PATTERN.search(text):
+        if "ticket_id" not in draft and id_pattern.search(text):
             draft["ticket_id"] = selector
-        elif "status" not in draft and lowered.strip() in STATUS_WORDS:
+        elif "status" not in draft and lowered.strip() in status_words:
             draft["status"] = selector
-        elif "priority" not in draft and lowered.strip() in PRIORITY_WORDS:
+        elif "priority" not in draft and lowered.strip() in priority_words:
             draft["priority"] = selector
-        elif "updated_at" not in draft and re.search(r"\d{4}[-/]\d{2}[-/]\d{2}", text):
+        elif "updated_at" not in draft and date_pattern.search(text):
             draft["updated_at"] = selector
-        elif "title" not in draft and 20 <= len(text) <= 160 and not lowered.strip() in STATUS_WORDS:
+        elif "title" not in draft and 20 <= len(text) <= 160 and lowered.strip() not in status_words:
             draft["title"] = selector
         if len(evidence) < 20:
             evidence.append(f"{selector}: {text[:120]}")
 
-    profile = connector.profile
     return {
         "organization": profile.organization,
         "base_url": profile.base_url,
@@ -87,6 +91,11 @@ def discover_candidates(connector: EdgeSessionConnector) -> dict:
         "session_mode": "edge_cdp",
         "detail_url_template": profile.detail_url_template,
         "auth_instructions": profile.auth_instructions,
+        "ticket_id_pattern": profile.ticket_id_pattern,
+        "status_values": profile.status_values,
+        "priority_values": profile.priority_values,
+        "date_pattern": profile.date_pattern,
+        "import_aliases": profile.import_aliases,
         "selectors": {
             "ticket_row": "",
             "ticket_id": draft.get("ticket_id", ""),

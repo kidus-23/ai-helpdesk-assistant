@@ -22,7 +22,7 @@ from .base import (
     SubmissionResult,
     TicketPage,
 )
-from .profile import ERPProfile, require_verified
+from .profile import ERPProfile, mapped_values, require_verified
 from services.ingestion.normalize import parse_date
 
 
@@ -148,28 +148,50 @@ class EdgeSessionConnector:
             title = text(selectors.title)
             if not source_id or not title:
                 continue
-            updated = parse_date(text(selectors.updated_at)) or datetime.now(timezone.utc).replace(tzinfo=None)
+            values = {
+                "ticket_id": source_id,
+                "title": title,
+                "status": text(selectors.status) or "unknown",
+                "priority": text(selectors.priority) or "normal",
+                "assignee": text(selectors.assignee),
+                "team": text(selectors.team),
+                "updated_at": text(selectors.updated_at),
+                "description": text(selectors.description),
+            }
+            data = mapped_values(self.profile, values)
+            for field, default in (
+                ("description", ""),
+                ("status", "unknown"),
+                ("priority", "normal"),
+                ("assignment_subject", None),
+                ("assignment_team", None),
+            ):
+                data.setdefault(field, default)
+            updated = parse_date(str(data.get("source_updated_at") or "")) or datetime.now(
+                timezone.utc
+            ).replace(tzinfo=None)
             acl = tuple(
                 value
-                for value in (text(selectors.assignee), text(selectors.team))
+                for value in (values["assignee"], values["team"])
                 if value
             )
-            tickets.append(
-                SourceTicket(
-                    source_id=source_id,
-                    title=title,
-                    description=text(selectors.description),
-                    status=text(selectors.status) or "unknown",
-                    priority=text(selectors.priority) or "normal",
-                    assignment_subject=text(selectors.assignee) or None,
-                    assignment_team=text(selectors.team) or None,
-                    source_updated_at=updated,
-                    raw_fields={"organization": self.profile.organization, "row": index},
-                    events=[],
-                    ACL=acl,
-                    sensitivity="sensitive",
+            try:
+                tickets.append(
+                    SourceTicket(
+                        source_updated_at=updated,
+                        raw_fields={"organization": self.profile.organization, "row": index},
+                        events=[],
+                        ACL=acl,
+                        sensitivity="sensitive",
+                        **data,
+                    )
                 )
-            )
+            except TypeError as exc:
+                raise AppError(
+                    code="ERP_FIELD_MAP_INVALID",
+                    message="The profile field map does not produce a complete ticket.",
+                    status_code=409,
+                ) from exc
         return TicketPage(items=tickets, next_cursor=None)
 
     def get_ticket(self, source_id: str) -> SourceTicket | None:
@@ -196,18 +218,24 @@ class EdgeSessionConnector:
                 if description_selector and detail.locator(description_selector).count()
                 else ""
             )
+            data = mapped_values(
+                self.profile, {"ticket_id": source_id, "description": description}
+            )
+            data.setdefault("description", "")
+            for field, default in (
+                ("status", "unknown"),
+                ("priority", "normal"),
+                ("assignment_subject", None),
+                ("assignment_team", None),
+            ):
+                data.setdefault(field, default)
             return SourceTicket(
-                source_id=source_id,
-                title=source_id,
-                description=description,
-                status="unknown",
-                priority="normal",
-                assignment_subject=None,
-                assignment_team=None,
                 source_updated_at=datetime.now(timezone.utc).replace(tzinfo=None),
                 raw_fields={"detail_url": url, "organization": self.profile.organization},
+                events=[],
                 ACL=(),
                 sensitivity="sensitive",
+                **data,
             )
         finally:
             if detail is not None:

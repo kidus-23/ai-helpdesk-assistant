@@ -5,6 +5,11 @@
   "session_mode": "edge_cdp",
   "detail_url_template": "",
   "auth_instructions": "Open Microsoft Edge, navigate to https://erp.mmcytech.com/app/hd-ticket, sign in normally, then return to the assistant and retry. The assistant never signs in for you.",
+  "ticket_id_pattern": "\\b(?:INC|HD|TK|TKT|CASE)[-#]?\\d{3,}\\b",
+  "status_values": ["open", "assigned", "in progress", "resolved", "closed", "pending"],
+  "priority_values": ["critical", "high", "medium", "low"],
+  "date_pattern": "\\d{4}[-/]\\d{2}[-/]\\d{2}",
+  "import_aliases": {},
   "selectors": {
     "ticket_row": "",
     "ticket_id": "",
@@ -19,7 +24,7 @@
     "event_item": ""
   },
   "field_map": {
-    "ticket_id": "source_ticket_id",
+    "ticket_id": "source_id",
     "title": "title",
     "status": "status",
     "priority": "priority",

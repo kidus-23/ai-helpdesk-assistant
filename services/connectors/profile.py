@@ -15,6 +15,10 @@ from pydantic import BaseModel, Field
 
 from apps.api.app.errors import AppError
 
+from .base import SourceTicket
+
+SOURCE_FIELDS = set(SourceTicket.__dataclass_fields__)
+
 DEFAULT_AUTH_INSTRUCTIONS = (
     "Open Microsoft Edge, navigate to the ERP helpdesk, sign in normally, "
     "then return to the assistant and retry. The assistant never signs in for you."
@@ -36,7 +40,7 @@ class Selectors(BaseModel):
 
 
 class FieldMap(BaseModel):
-    ticket_id: str = "source_ticket_id"
+    ticket_id: str = "source_id"
     title: str = "title"
     status: str = "status"
     priority: str = "priority"
@@ -74,6 +78,15 @@ class ERPProfile(BaseModel):
     session_mode: str = "edge_cdp"
     detail_url_template: str = ""
     auth_instructions: str = DEFAULT_AUTH_INSTRUCTIONS
+    ticket_id_pattern: str = r"\b(?:INC|HD|TK|TKT|CASE)[-#]?\d{3,}\b"
+    status_values: list[str] = Field(
+        default_factory=lambda: ["open", "assigned", "in progress", "resolved", "closed", "pending"]
+    )
+    priority_values: list[str] = Field(
+        default_factory=lambda: ["critical", "high", "medium", "low"]
+    )
+    date_pattern: str = r"\d{4}[-/]\d{2}[-/]\d{2}"
+    import_aliases: dict[str, list[str]] = Field(default_factory=dict)
     selectors: Selectors = Field(default_factory=Selectors)
     field_map: FieldMap = Field(default_factory=FieldMap)
     capabilities: Capabilities = Field(default_factory=Capabilities)
@@ -100,7 +113,28 @@ def load_profile(path: str | Path) -> ERPProfile:
             message="ERP profile is not valid JSON.",
             status_code=400,
         ) from exc
-    return ERPProfile.model_validate(data)
+    profile = ERPProfile.model_validate(data)
+    for logical, target in profile.field_map.model_dump().items():
+        if target not in SOURCE_FIELDS:
+            raise AppError(
+                code="ERP_PROFILE_INVALID",
+                message=(
+                    f"field_map.{logical} targets unknown field '{target}'. "
+                    f"Allowed targets: {', '.join(sorted(SOURCE_FIELDS))}."
+                ),
+                status_code=400,
+            )
+    return profile
+
+
+def mapped_values(profile: ERPProfile, values: dict[str, str]) -> dict:
+    """Translate logical fields into SourceTicket fields using the profile map."""
+    result: dict = {}
+    for logical, target in profile.field_map.model_dump().items():
+        value = values.get(logical, "")
+        if target in SOURCE_FIELDS and value != "":
+            result[target] = value
+    return result
 
 
 def require_verified(profile: ERPProfile) -> None:
