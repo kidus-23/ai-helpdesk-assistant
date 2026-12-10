@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from apps.api.app.config import get_settings
@@ -384,8 +385,21 @@ def decide_approval(
     if approval is None:
         raise AppError("APPROVAL_NOT_FOUND", "No approval request has that id.", 404)
     investigation = _investigation(db, user, approval.investigation_id)
-    if approval.decision != "pending":
+
+    # Claim the approval in one conditional update. Two concurrent decisions
+    # must not both execute the modifying tool for the same request.
+    claimed = db.execute(
+        update(ActionApproval)
+        .where(
+            ActionApproval.id == approval_id,
+            ActionApproval.decision == "pending",
+        )
+        .values(decision=decision, decided_at=utcnow(), approver=user.subject)
+    )
+    if claimed.rowcount != 1:
+        db.rollback()
         raise AppError("APPROVAL_ALREADY_DECIDED", "This request is already decided.", 409)
+
     if approval.expires_at is not None and approval.expires_at < utcnow():
         # An expired request must be closed, not left pending forever: the
         # investigation would stay in AwaitingApproval and no further step
@@ -417,12 +431,16 @@ def decide_approval(
         investigation.state = transition(investigation.state, "AwaitingEmployee")
     else:
         approval.approver = user.subject
-        result = execute_tool(
-            "ticket.update_field",
-            approval.parameters or {},
-            approved=True,
-            approver=user.subject,
-        )
+        try:
+            result = execute_tool(
+                "ticket.update_field",
+                approval.parameters or {},
+                approved=True,
+                approver=user.subject,
+            )
+        except Exception:
+            db.rollback()
+            raise
         approval.result = result
         if step is not None:
             step.status = "executed"

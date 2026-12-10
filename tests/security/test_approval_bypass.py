@@ -1,8 +1,13 @@
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 from apps.api.app.db import SessionLocal, utcnow
 from apps.api.app.errors import AppError
 from apps.api.app.models import ActionApproval
+from contracts import Principal
+from services.investigation import orchestrator
+from services.investigation.orchestrator import decide_approval
 from services.investigation.tools import execute_tool
 
 
@@ -126,6 +131,56 @@ def test_expired_approval_cannot_execute_action(client):
         headers={"X-Demo-User": "kidus"},
     )
     assert current.json()["state"] == "AwaitingEmployee"
+
+
+def test_concurrent_decisions_execute_action_once(client, monkeypatch):
+    investigation = _start(client)
+    client.post(
+        f"/api/v1/investigations/{investigation['id']}/steps",
+        json={
+            "planned_action": "Set priority to high",
+            "risk_class": "modifying",
+            "parameters": {"field": "priority", "value": "high"},
+        },
+        headers={"X-Demo-User": "kidus"},
+    )
+    approval_id = client.get(
+        f"/api/v1/investigations/{investigation['id']}/approvals",
+        headers={"X-Demo-User": "kidus"},
+    ).json()[0]["id"]
+
+    calls: list[int] = []
+    lock = threading.Lock()
+    real_execute = orchestrator.execute_tool
+
+    def counted_execute(*args, **kwargs):
+        with lock:
+            calls.append(1)
+        return real_execute(*args, **kwargs)
+
+    monkeypatch.setattr(orchestrator, "execute_tool", counted_execute)
+    principal = Principal(
+        subject="kidus", display_name="Kidus", roles=["employee"], teams=["it-support"]
+    )
+    barrier = threading.Barrier(4)
+
+    def attempt(_: int) -> str:
+        with SessionLocal() as db:
+            barrier.wait()
+            try:
+                decide_approval(
+                    db, user=principal, approval_id=approval_id, decision="approved"
+                )
+                return "ok"
+            except AppError as exc:
+                return exc.code
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        outcomes = list(pool.map(attempt, range(4)))
+
+    assert outcomes.count("ok") == 1
+    assert outcomes.count("APPROVAL_ALREADY_DECIDED") == 3
+    assert len(calls) == 1
 
 
 def test_denied_approval_skips_action(client):
