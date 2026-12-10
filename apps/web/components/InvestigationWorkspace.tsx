@@ -206,7 +206,13 @@ export function InvestigationWorkspace({ id }: { id: string }) {
               )}
             </article>
 
-            {approvals.filter((item) => item.decision === "pending").map((item) => (
+            {approvals
+              .filter(
+                (item) =>
+                  item.decision === "pending" &&
+                  (!item.expires_at || new Date(item.expires_at) > new Date())
+              )
+              .map((item) => (
               <article className="hd-panel hd-approval" key={item.id}>
                 <h2>Approval required</h2>
                 <p>{item.action_intent}</p>

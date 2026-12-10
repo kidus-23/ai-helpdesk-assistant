@@ -387,6 +387,20 @@ def decide_approval(
     if approval.decision != "pending":
         raise AppError("APPROVAL_ALREADY_DECIDED", "This request is already decided.", 409)
     if approval.expires_at is not None and approval.expires_at < utcnow():
+        # An expired request must be closed, not left pending forever: the
+        # investigation would stay in AwaitingApproval and no further step
+        # could be recorded.
+        approval.decision = "denied"
+        approval.decided_at = utcnow()
+        approval.approver = "system"
+        approval.result = {"reason": "Approval request expired"}
+        step = db.query(InvestigationStep).filter(InvestigationStep.id == approval.step_id).first()
+        if step is not None:
+            step.status = "skipped"
+            step.error = "Approval request expired"
+        investigation.state = transition(investigation.state, "AwaitingEmployee")
+        investigation.updated_at = utcnow()
+        db.commit()
         raise AppError("APPROVAL_EXPIRED", "This approval request has expired.", 409)
 
     step = (
