@@ -119,7 +119,13 @@ def test_expired_approval_cannot_execute_action(client):
         f"/api/v1/investigations/{investigation['id']}/approvals",
         headers={"X-Demo-User": "kidus"},
     ).json()[0]
-    assert recorded["decision"] == "pending"
+    assert recorded["decision"] == "denied"
+    assert recorded["approver"] == "system"
+    current = client.get(
+        f"/api/v1/investigations/{investigation['id']}",
+        headers={"X-Demo-User": "kidus"},
+    )
+    assert current.json()["state"] == "AwaitingEmployee"
 
 
 def test_denied_approval_skips_action(client):
