@@ -15,6 +15,42 @@ def _start(client, symptoms="VPN disconnects after wake with VPN-4042"):
     )
 
 
+def test_oidc_user_can_start_and_list_investigations(client):
+    from apps.api.app.auth import get_current_user
+    from apps.api.app.main import app
+    from contracts import Principal
+
+    principal = Principal(
+        subject="aad-1234-oid-guid",
+        display_name="Ada Employee",
+        roles=["admin"],
+        teams=["it-support"],
+        auth_mode="oidc",
+    )
+    app.dependency_overrides[get_current_user] = lambda: principal
+    try:
+        ticket_id = next(
+            item["id"]
+            for item in client.get("/api/v1/tickets").json()
+            if item["source_ticket_id"] == "INC-1001"
+        )
+        started = client.post(
+            "/api/v1/investigations",
+            json={
+                "ticket_id": ticket_id,
+                "symptoms": "VPN disconnects after wake",
+                "environment": "Windows 11",
+            },
+        )
+        listed = client.get("/api/v1/investigations")
+    finally:
+        app.dependency_overrides.clear()
+
+    assert started.status_code == 200
+    assert listed.status_code == 200
+    assert any(item["id"] == started.json()["id"] for item in listed.json())
+
+
 def test_investigation_produces_labeled_suggestions(client):
     response = _start(client)
     assert response.status_code == 200

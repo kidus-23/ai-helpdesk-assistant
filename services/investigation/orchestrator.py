@@ -37,10 +37,24 @@ from .state import transition
 from .tools import execute_tool
 
 
-def _user_row(db: Session, user: Principal) -> User:
+def ensure_local_user(db: Session, user: Principal) -> User:
+    """Provision the local user record for an authenticated principal.
+
+    Only the three seeded demo subjects had rows, so every real OIDC user
+    could list tickets but was rejected by every investigation endpoint.
+    """
     row = db.query(User).filter(User.subject == user.subject).first()
     if row is None:
-        raise AppError("UNKNOWN_PRINCIPAL", "No local user record.", 401)
+        row = User(
+            subject=user.subject,
+            display_name=user.display_name or user.subject,
+            tenant=user.tenant or "local-dev",
+            roles=list(user.roles),
+            teams=list(user.teams),
+            status="active",
+        )
+        db.add(row)
+        db.flush()
     return row
 
 
@@ -158,7 +172,7 @@ def start_investigation(
     provider, routing = resolve_provider(get_settings())
     investigation = Investigation(
         ticket_id=ticket_id,
-        user_id=_user_row(db, user).id,
+        user_id=ensure_local_user(db, user).id,
         state="GatheringContext",
         symptoms=symptoms,
         environment=environment,
