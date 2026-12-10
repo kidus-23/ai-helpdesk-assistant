@@ -18,6 +18,7 @@ from ..errors import AppError
 from ..models import ActionApproval, Investigation, User
 from services.investigation.ask import ask as ask_question
 from services.investigation.orchestrator import (
+    ensure_local_user,
     decide_approval,
     investigation_contract,
     record_step,
@@ -106,9 +107,8 @@ def list_investigations(
     user: Principal = Depends(require_permission("investigation:write")),
     db: Session = Depends(get_db),
 ) -> list[InvestigationContract]:
-    user_row = db.query(User).filter(User.subject == user.subject).first()
-    if user_row is None:
-        return []
+    user_row = ensure_local_user(db, user)
+    db.commit()
     rows = (
         db.query(Investigation)
         .filter(Investigation.user_id == user_row.id)
