@@ -61,7 +61,12 @@ def get_current_user(
         authorization = None
     # The demo header is opt-in for local development only. Any deployed default,
     # and any request carrying an Authorization header, must go through OIDC.
-    if not settings.demo_mode or authorization:
+    if (
+        settings.app_env == "production"
+        or settings.auth_enabled
+        or not settings.demo_mode
+        or authorization
+    ):
         if not authorization or not authorization.lower().startswith("bearer "):
             _unauthorized(
                 request,

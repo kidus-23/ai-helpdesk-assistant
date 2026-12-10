@@ -39,6 +39,20 @@ def test_demo_header_requires_explicit_opt_in(client):
     assert response.json()["code"] == "AUTH_REQUIRED"
 
 
+def test_demo_header_ignored_when_auth_is_configured(client):
+    for settings in (
+        Settings(demo_mode=True, auth_enabled=True),
+        Settings(demo_mode=True, app_env="production"),
+    ):
+        app.dependency_overrides[get_settings] = lambda s=settings: s
+        try:
+            response = client.get("/api/v1/me", headers={"X-Demo-User": "admin"})
+        finally:
+            app.dependency_overrides.clear()
+        assert response.status_code == 401
+        assert response.json()["code"] == "AUTH_REQUIRED"
+
+
 def test_development_identity_disabled_in_production(request_stub):
     with pytest.raises(HTTPException) as exc:
         get_current_user(
