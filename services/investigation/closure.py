@@ -240,10 +240,16 @@ def approve_draft(
         result = connector.submit_closure(closure.source_id, closure, approval)
         row.submission_result = result.status
     except AppError as exc:
-        # Keep the employee's approval, but record that posting did not happen.
-        row.submission_result = f"POST_FAILED:{exc.code}"
-        row.review_state = "approved"
-        investigation.state = transition(investigation.state, "Submitted")
+        # The approval and Submitted transition must not stick when the POST
+        # failed: that locked the draft and removed every retry path.
+        db.rollback()
+        failed = (
+            db.query(ClosureDraftRow)
+            .filter(ClosureDraftRow.investigation_id == investigation_id)
+            .first()
+        )
+        if failed is not None:
+            failed.submission_result = f"POST_FAILED:{exc.code}"
         db.commit()
         raise
     finally:

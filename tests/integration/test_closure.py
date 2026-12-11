@@ -115,6 +115,45 @@ def test_approval_is_recorded_and_no_erp_mutation_occurs(client):
     assert draft["review_state"] == "exported"
 
 
+def test_failed_post_keeps_draft_editable(client, monkeypatch):
+    from apps.api.app.errors import AppError
+    from services.investigation import closure
+
+    class FlakyConnector:
+        calls = 0
+
+        def submit_closure(self, *args, **kwargs):
+            type(self).calls += 1
+            if type(self).calls == 1:
+                raise AppError("ERP_ACTION_UNVERIFIED", "Selectors are unverified.", 409)
+            return type("Result", (), {"status": "MANUAL_EXPORT_REQUIRED"})()
+
+    monkeypatch.setattr(closure, "get_connector", lambda settings: FlakyConnector())
+    monkeypatch.setattr(closure, "close_connector", lambda connector: None)
+
+    investigation_id = _confirmed_investigation(client)
+    client.post(
+        f"/api/v1/investigations/{investigation_id}/closure-draft",
+        headers={"X-Demo-User": "kidus"},
+    )
+    failed = client.post(
+        f"/api/v1/closures/{investigation_id}/approve",
+        headers={"X-Demo-User": "kidus"},
+    )
+    assert failed.status_code == 409
+    draft = client.get(
+        f"/api/v1/closures/{investigation_id}", headers={"X-Demo-User": "kidus"}
+    ).json()
+    assert draft["review_state"] == "draft"
+    assert "POST_FAILED" in draft["submission_result"]
+
+    retried = client.post(
+        f"/api/v1/closures/{investigation_id}/approve",
+        headers={"X-Demo-User": "kidus"},
+    )
+    assert retried.status_code == 200
+
+
 def test_cross_user_closure_is_denied(client):
     investigation_id = _confirmed_investigation(client)
     client.post(
