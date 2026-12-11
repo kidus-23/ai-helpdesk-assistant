@@ -89,10 +89,28 @@ def _upsert(
                     provenance=f"sync:{run_id}",
                 )
             )
+        db.flush()
         outcome = "created"
     else:
         for key, value in fields.items():
             setattr(current, key, value)
+        # Assignment is mutable; grants derived from it must be reconciled as
+        # well, otherwise the previous assignee keeps reading the ticket.
+        db.query(TicketAccess).filter(
+            TicketAccess.ticket_id == current.id,
+            TicketAccess.provenance.like("sync:%")
+            | TicketAccess.provenance.like("mock_erp:seed"),
+        ).delete(synchronize_session=False)
+        for principal in source.ACL:
+            db.add(
+                TicketAccess(
+                    ticket_id=current.id,
+                    principal=principal,
+                    access_type="subject" if principal in known_subjects else "team",
+                    provenance=f"sync:{run_id}",
+                )
+            )
+        db.flush()
         ticket = current
         outcome = "updated"
 
