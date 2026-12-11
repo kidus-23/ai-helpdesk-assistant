@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import json
 from datetime import datetime
 from typing import Any
 
@@ -117,7 +118,19 @@ def import_export(
     aliases: dict[str, list[str]] | None = None,
 ) -> ImportReport:
     """Import a legacy export. Re-uploading the same bytes is a no-op."""
-    fingerprint = hashlib.sha256(payload).hexdigest()
+    # The aliases and parser version decide how bytes are interpreted, so a
+    # changed mapping must be able to reprocess an earlier quarantined file.
+    fingerprint = hashlib.sha256(
+        json.dumps(
+            {
+                "payload": hashlib.sha256(payload).hexdigest(),
+                "parser_version": PARSER_VERSION,
+                "aliases": aliases or {},
+            },
+            sort_keys=True,
+            ensure_ascii=False,
+        ).encode("utf-8")
+    ).hexdigest()
     existing = db.query(ImportRun).filter(ImportRun.fingerprint == fingerprint).first()
     if existing is not None:
         return _report(existing, idempotent=True)

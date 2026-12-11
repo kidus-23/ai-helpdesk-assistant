@@ -52,6 +52,25 @@ def test_parse_file_rejects_unsupported_type():
         assert "unsupported file type" in str(exc)
 
 
+def test_changed_aliases_can_reprocess_a_quarantined_file():
+    payload = b"Reference,Subject,Assigned To,Updated\nIMP-1,A title,kidus,2026-09-12\n"
+    init_db()
+    with SessionLocal() as db:
+        first = import_export(db, filename="custom.csv", payload=payload, actor="admin")
+        assert first.rows_quarantined == 1
+        assert first.rows_imported == 0
+
+        second = import_export(
+            db,
+            filename="custom.csv",
+            payload=payload,
+            actor="admin",
+            aliases={"source_ticket_id": ["reference"]},
+        )
+        assert second.rows_imported == 1
+        assert second.rows_quarantined == 0
+
+
 def test_reassignment_replaces_stale_import_grants():
     reassigned = CSV.replace(b"DNS fails on VPN", b"DNS fails on VPN again").replace(
         b",kidus,it-support,", b",maya,it-support,"
