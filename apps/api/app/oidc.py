@@ -44,7 +44,11 @@ def _role_map() -> dict[str, str]:
             message="AUTH_ROLE_MAP is not valid JSON.",
             status_code=500,
         ) from exc
-    result = {str(key).strip().lower(): str(value) for key, value in mapping.items()}
+    # Custom names extend the built-ins; they must not silently remove them.
+    result = dict(ROLE_MAP)
+    result.update(
+        {str(key).strip().lower(): str(value) for key, value in mapping.items()}
+    )
     if any(value not in ALLOWED_ROLES for value in result.values()):
         raise AppError(
             code="AUTH_ROLE_MAP_INVALID",
