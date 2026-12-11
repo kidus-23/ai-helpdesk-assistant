@@ -26,6 +26,8 @@ def test_parse_date_supports_common_export_formats():
     assert parse_date("2026-09-12 09:00") == datetime(2026, 9, 12, 9, 0)
     assert parse_date("09/12/2026") == datetime(2026, 9, 12)
     assert parse_date("not a date") is None
+    assert parse_date("2026-01-01T10:00:00+05:00") == datetime(2026, 1, 1, 5, 0)
+    assert parse_date("2026-01-01T10:00:00Z") == datetime(2026, 1, 1, 10, 0)
 
 
 def test_normalize_row_quarantines_missing_required_field():

@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 PARSER_VERSION = "legacy-import-v1"
@@ -60,14 +60,21 @@ def map_columns(
     return mapping
 
 
+def _naive_utc(value: datetime) -> datetime:
+    """Store a single UTC clock time; naive values are already assumed UTC."""
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone.utc)
+    return value.replace(tzinfo=None)
+
+
 def parse_date(value: Any) -> datetime | None:
     if value is None or str(value).strip() == "":
         return None
     if isinstance(value, datetime):
-        return value.replace(tzinfo=None)
+        return _naive_utc(value)
     text = str(value).strip()
     try:
-        return datetime.fromisoformat(text.replace("Z", "+00:00")).replace(tzinfo=None)
+        return _naive_utc(datetime.fromisoformat(text.replace("Z", "+00:00")))
     except ValueError:
         pass
     for fmt in _DATE_FORMATS:
