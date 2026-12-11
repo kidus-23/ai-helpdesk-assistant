@@ -71,6 +71,13 @@ def test_directory_role_names_can_be_mapped_per_organisation(monkeypatch):
     assert principal.roles == ["support_lead"]
 
 
+def test_custom_role_map_keeps_builtin_names(monkeypatch):
+    monkeypatch.setenv("AUTH_ROLE_MAP", '{"HelpdeskAdmin":"admin"}')
+    builtin = dict(CLAIMS)
+    builtin["roles"] = ["admin"]
+    assert oidc.principal_from_claims(builtin).roles == ["admin"]
+
+
 def test_production_requires_bearer_token(client, monkeypatch):
     app.dependency_overrides[get_settings] = lambda: Settings(
         app_env="production",
