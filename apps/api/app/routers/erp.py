@@ -68,14 +68,9 @@ def discover(request: Request, user: Principal = Depends(admin)) -> dict:
         )
     connector, _ = _connector()
     try:
+        # discover_candidates already converts AuthenticationRequired into a
+        # 401 AppError; catching it here referenced an undefined name.
         draft = discover_candidates(connector)
-    except AuthenticationRequired as exc:
-        raise AppError(
-            code="AUTHENTICATION_REQUIRED",
-            message=exc.instructions,
-            status_code=401,
-            retry_guidance="Sign in to the ERP in Microsoft Edge, then retry.",
-        ) from exc
     finally:
         close_connector(connector)
 
