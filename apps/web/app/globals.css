@@ -204,13 +204,6 @@ textarea {
   max-height: calc(100dvh - 56px);
   position: sticky;
   top: 56px;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
-}
-
-@media (max-width: 900px) {
-  .hd-rail {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
-  }
 }
 
 .hd-mobile-only {
@@ -267,7 +260,7 @@ textarea {
   background: var(--surface-raised);
 }
 
-.hd-ticket-item[data-selected="true"] {
+.hd-ticket-item[aria-current="page"] {
   border-left-color: var(--signal);
   background: var(--surface-raised);
 }
@@ -290,6 +283,7 @@ textarea {
   gap: 7px;
   flex-wrap: wrap;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .hd-id {
@@ -307,9 +301,80 @@ textarea {
   border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   color: var(--muted);
-  white-space: nowrap;
-  flex-shrink: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+}
+
+.hd-queue-page {
+  width: min(100%, 1120px);
+  margin-inline: auto;
+  padding: clamp(20px, 5vw, 64px) clamp(14px, 4vw, 40px);
+}
+
+.hd-queue-heading .hd-title {
+  font-size: clamp(32px, 5vw, 52px);
+}
+
+.hd-queue-board {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: clamp(14px, 3vw, 28px);
+}
+
+.hd-queue-controls label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hd-queue-board .hd-queue-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.hd-queue-board .hd-ticket-item {
+  padding-block: 16px;
+}
+
+.hd-queue-board .hd-ticket-item-title {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.hd-queue-board .hd-chip,
+.hd-queue-board .hd-id {
+  font-size: 12px;
+}
+
+.hd-queue-board .hd-rail-count {
+  margin: 6px 0 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.hd-queue-state {
+  padding: 8px 0 16px;
+  color: var(--muted);
+}
+
+.hd-queue-more {
+  margin-top: 16px;
+}
+
+@media (max-width: 560px) {
+  .hd-queue-board .hd-queue-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .hd-queue-controls .hd-filter {
+    font-size: 16px;
+  }
 }
 
 .hd-chip[data-tone="high"] {
@@ -770,9 +835,6 @@ textarea {
     filter: none;
   }
 
-  .hd-ticket-list:has(.hd-ticket-item:hover) .hd-ticket-item:not(:hover) {
-    opacity: 0.72;
-  }
 }
 
 @media (max-width: 900px) {
@@ -792,6 +854,7 @@ textarea {
   }
 
   .hd-header {
+    position: relative;
     flex-wrap: wrap;
     gap: 8px 16px;
   }

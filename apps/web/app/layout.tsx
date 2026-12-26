@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppHeader } from "@/components/AppHeader";
-import { IdentityProvider } from "@/components/IdentityProvider";
+import { IdentityContent, IdentityProvider } from "@/components/IdentityProvider";
 
 export const metadata: Metadata = {
   title: "Helpdesk Assistant",
@@ -25,7 +25,7 @@ export default function RootLayout({
         <IdentityProvider>
           <div className="hd-shell">
             <AppHeader />
-            {children}
+            <IdentityContent>{children}</IdentityContent>
           </div>
         </IdentityProvider>
       </body>

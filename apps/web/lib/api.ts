@@ -51,8 +51,8 @@ async function request<T>(
   return (await response.json()) as T;
 }
 
-export function apiGet<T>(path: string, user: string): Promise<T> {
-  return request<T>(path, user);
+export function apiGet<T>(path: string, user: string, signal?: AbortSignal): Promise<T> {
+  return request<T>(path, user, { signal });
 }
 
 export function apiPost<T>(path: string, user: string, body: unknown): Promise<T> {

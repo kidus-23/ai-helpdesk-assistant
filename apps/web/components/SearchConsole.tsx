@@ -26,30 +26,43 @@ export function SearchConsole() {
   const [result, setResult] = useState<SearchResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [syncRuns, setSyncRuns] = useState<SyncRun[]>([]);
+  const [syncRuns, setSyncRuns] = useState<SyncRun[] | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    apiGet<SyncRun[]>("/api/v1/sync-runs", user)
-      .then(setSyncRuns)
-      .catch(() => setSyncRuns([]));
+    const controller = new AbortController();
+    apiGet<SyncRun[]>("/api/v1/sync-runs", user, controller.signal)
+      .then((runs) => {
+        if (!controller.signal.aborted) setSyncRuns(runs);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setSyncError("Could not load cache status.");
+          setSyncRuns([]);
+        }
+      });
+    return () => controller.abort();
   }, [user]);
 
   async function refresh() {
     setSyncError(null);
+    setRefreshing(true);
     try {
       const run = await apiPost<SyncRun>(
         "/api/v1/sync-runs",
         user,
         { mode: "on_demand" },
       );
-      setSyncRuns((previous) => [run, ...previous]);
+      setSyncRuns((previous) => [run, ...(previous ?? [])]);
     } catch (cause: unknown) {
       setSyncError(
         cause instanceof ApiRequestError
           ? `${cause.code}: ${cause.message}${cause.retryGuidance ? ` ${cause.retryGuidance}` : ""}`
           : "Refresh failed.",
       );
+    } finally {
+      setRefreshing(false);
     }
   }
 
@@ -58,6 +71,7 @@ export function SearchConsole() {
     if (query.trim().length < 2) return;
     setBusy(true);
     setError(null);
+    setResult(null);
     try {
       const data = await apiGet<SearchResponse>(
         `/api/v1/search?q=${encodeURIComponent(query.trim())}`,
@@ -91,13 +105,13 @@ export function SearchConsole() {
         <article className="hd-panel">
           <h2>Cache status</h2>
           <p className="hd-mono">
-            {syncRuns.length
-              ? `Last ${syncRuns[0].mode} run: ${syncRuns[0].status} · ${syncRuns[0].counts?.skipped ?? 0} records already current`
-              : "No sync runs recorded yet."}
+              {syncRuns === null ? "Loading cache status…" : syncRuns.length
+                ? `Last ${syncRuns[0].mode} run: ${syncRuns[0].status} · ${syncRuns[0].counts?.skipped ?? 0} records already current`
+                : syncError ? "Cache status unavailable." : "No sync runs recorded yet."}
           </p>
           <div className="hd-form-row" style={{ marginTop: 10 }}>
-            <button type="button" className="hd-btn" data-variant="quiet" onClick={refresh}>
-              Refresh now
+            <button type="button" className="hd-btn" data-variant="quiet" onClick={refresh} disabled={refreshing || syncRuns === null}>
+              {refreshing ? "Refreshing…" : "Refresh now"}
             </button>
             <span className="hd-mono">
               Stale records remain visible and labelled until a refresh completes.
