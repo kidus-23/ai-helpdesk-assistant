@@ -1,13 +1,13 @@
 # Runbook: local development
 
-1. Create and activate a Python 3.12 virtual environment, then
-   `pip install -r requirements.txt`.
-2. Copy `.env.example` to `.env` and replace placeholders only for local values.
-   Never commit `.env`.
-3. Start the API: `uvicorn apps.api.app.main:app --reload --port 8000`. The SQLite
-   store is created at `data/helpdesk.db` and seeded with deterministic mock
-   tickets on first start.
-4. In `apps/web`, run `npm install` then `npm run dev`. Open `http://localhost:3000`.
+1. Follow the [native setup in the README](../../README.md#running-it-locally)
+   for PowerShell or macOS/Linux. Set `PYTHONPATH`, `DEMO_MODE=true` and
+   `FIELD_ENCRYPTION_KEY` in the API terminal before starting Uvicorn.
+2. For Docker Compose, copy `.env.example` to `.env` and use the local demo
+   settings in the README. Never commit `.env`.
+3. The native API seeds the SQLite store at `data/helpdesk.db` on first start.
+4. For native setup, run `npm ci` then `npm run dev` in `apps/web`.
+   Open `http://localhost:3000`.
 5. Use the identity switcher in the header (`kidus`, `maya`, `admin`). All API
    calls carry `X-Demo-User`; this shim is refused when `APP_ENV=production`.
 6. Import `db/seed/legacy_sample.csv` through Imports as `admin` to see the
