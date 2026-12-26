@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from sqlalchemy.orm import Session
+from sqlalchemy import select
+from sqlalchemy.orm import Query, Session
 
 from contracts import AuthorizationDecision, Principal
 from policy.rbac import POLICY_VERSION
@@ -11,26 +12,26 @@ from .db import utcnow
 from .models import Ticket, TicketAccess
 
 
-def allowed_ticket_ids(db: Session, user: Principal) -> set[int]:
-    """Resolve the ticket scope granted to a principal, fail-closed."""
+def authorized_tickets(db: Session, user: Principal) -> Query[Ticket]:
+    """Apply scope in the same statement that reads the tickets."""
+    tickets = db.query(Ticket)
     if "admin" in user.roles:
-        return {row[0] for row in db.query(Ticket.id).all()}
+        return tickets
 
     now = utcnow()
-    grants = db.query(TicketAccess).all()
-    allowed: set[int] = set()
-    for grant in grants:
-        valid_from = grant.valid_from
-        valid_to = grant.valid_to
-        if valid_from and valid_from > now:
-            continue
-        if valid_to and valid_to < now:
-            continue
-        if grant.principal == user.subject and grant.access_type == "subject":
-            allowed.add(grant.ticket_id)
-        elif grant.principal in user.teams and grant.access_type == "team":
-            allowed.add(grant.ticket_id)
-    return allowed
+    grant = TicketAccess
+    subject = (grant.access_type == "subject") & (grant.principal == user.subject)
+    team = (grant.access_type == "team") & grant.principal.in_(user.teams)
+    active = select(grant.ticket_id).where(
+        subject | team,
+        grant.valid_from.is_(None) | (grant.valid_from <= now),
+        grant.valid_to.is_(None) | (grant.valid_to >= now),
+    )
+    return tickets.filter(Ticket.id.in_(active))
+
+
+def allowed_ticket_ids(db: Session, user: Principal) -> set[int]:
+    return {row.id for row in authorized_tickets(db, user).with_entities(Ticket.id)}
 
 
 def authorization_for(user: Principal, allowed: bool, reason: str) -> AuthorizationDecision:
