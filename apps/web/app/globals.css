@@ -472,9 +472,42 @@ textarea {
 
 .hd-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 20px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 24px;
+}
+
+.hd-ticket-brief .hd-paper {
+  margin: 10px 0;
+}
+
+.hd-brief-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.hd-reply-draft {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 8px;
+}
+
+.hd-reply-draft summary {
+  padding-block: 11px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.hd-reply-draft .hd-step-form {
+  margin-top: 16px;
+}
+
+.hd-reply-draft textarea {
+  resize: vertical;
 }
 
 .hd-tab {

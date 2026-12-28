@@ -1,3 +1,8 @@
+from sqlalchemy import event
+
+from apps.api.app.db import engine
+
+
 def _ticket_id(client, user="kidus", source_id="INC-1001"):
     tickets = client.get("/api/v1/tickets", headers={"X-Demo-User": user}).json()
     return next(item["id"] for item in tickets if item["source_ticket_id"] == source_id)
@@ -63,6 +68,28 @@ def test_investigation_produces_labeled_suggestions(client):
     assert historical
     assert historical[0]["evidence"], "historical suggestions need citations"
     assert "Ranked features" in historical[0]["rationale"]
+
+
+def test_detail_loads_evidence_for_all_suggestions_in_one_query(client):
+    started = _start(client).json()
+    assert len(started["suggestions"]) > 1
+    reads = []
+
+    def record(conn, cursor, statement, parameters, context, executemany):
+        if statement.startswith("SELECT") and "FROM suggestion_evidence" in statement:
+            reads.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        detail = client.get(
+            f"/api/v1/investigations/{started['id']}", headers={"X-Demo-User": "kidus"}
+        )
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+
+    assert detail.status_code == 200
+    assert detail.json()["suggestions"] == started["suggestions"]
+    assert len(reads) == 1
 
 
 def test_generated_alternatives_are_labeled_and_low_confidence(client):

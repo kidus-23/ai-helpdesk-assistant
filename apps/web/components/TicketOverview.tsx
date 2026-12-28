@@ -1,14 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { apiGet, ApiRequestError } from "@/lib/api";
 import type { TicketDetail } from "@/lib/types";
 import { FreshnessBadge } from "./FreshnessBadge";
 import { useIdentity } from "./IdentityProvider";
 import { StartInvestigation } from "./StartInvestigation";
 import { TicketQueue } from "./TicketQueue";
+import { TicketBrief } from "./TicketBrief";
 
-type Tab = "overview" | "history" | "investigate";
+const TABS = [
+  { id: "overview", label: "Overview" },
+  { id: "history", label: "Recorded history" },
+  { id: "investigate", label: "Investigate" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
 
 function formatTime(value: string): string {
   return new Date(value).toLocaleString(undefined, {
@@ -18,10 +24,15 @@ function formatTime(value: string): string {
 }
 
 export function TicketOverview({ ticketId }: { ticketId: string }) {
+  return <TicketContent key={ticketId} ticketId={ticketId} />;
+}
+
+function TicketContent({ ticketId }: { ticketId: string }) {
   const { user } = useIdentity();
   const [ticket, setTicket] = useState<TicketDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("overview");
+  const tabButtons = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
 
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("tab");
@@ -38,24 +49,22 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
   }
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     setError(null);
     setTicket(null);
-    apiGet<TicketDetail>(`/api/v1/tickets/${ticketId}`, user)
+    apiGet<TicketDetail>(`/api/v1/tickets/${ticketId}`, user, controller.signal)
       .then((data) => {
-        if (active) setTicket(data);
+        if (!controller.signal.aborted) setTicket(data);
       })
       .catch((cause: unknown) => {
-        if (!active) return;
+        if (controller.signal.aborted) return;
         setError(
           cause instanceof ApiRequestError
             ? `${cause.code}: ${cause.message}`
             : "Could not load this ticket.",
         );
       });
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [ticketId, user]);
 
   return (
@@ -98,46 +107,48 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
             </div>
 
             <div className="hd-tabs" role="tablist" aria-label="Ticket sections">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "overview"}
-                className="hd-tab"
-                data-active={tab === "overview"}
-                onClick={() => selectTab("overview")}
-              >
-                Overview
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "history"}
-                className="hd-tab"
-                data-active={tab === "history"}
-                onClick={() => selectTab("history")}
-              >
-                Recorded history
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={tab === "investigate"}
-                className="hd-tab"
-                data-active={tab === "investigate"}
-                onClick={() => selectTab("investigate")}
-              >
-                Investigate
-              </button>
+              {TABS.map(({ id, label }, index) => (
+                <button
+                  key={id}
+                  id={`ticket-tab-${id}`}
+                  ref={(node) => { tabButtons.current[id] = node; }}
+                  type="button"
+                  role="tab"
+                  aria-controls={`ticket-panel-${id}`}
+                  aria-selected={tab === id}
+                  tabIndex={tab === id ? 0 : -1}
+                  className="hd-tab"
+                  data-active={tab === id}
+                  onClick={() => selectTab(id)}
+                  onKeyDown={(event) => {
+                    const last = TABS.length - 1;
+                    let next: number;
+                    switch (event.key) {
+                      case "ArrowRight": next = (index + 1) % TABS.length; break;
+                      case "ArrowLeft": next = (index + last) % TABS.length; break;
+                      case "Home": next = 0; break;
+                      case "End": next = last; break;
+                      default: return;
+                    }
+                    event.preventDefault();
+                    selectTab(TABS[next].id);
+                    tabButtons.current[TABS[next].id]?.focus();
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
 
-            {tab === "investigate" ? (
-              <div role="tabpanel">
-                <StartInvestigation ticketId={ticket.id} title={ticket.title} />
-              </div>
-            ) : null}
+            <div id="ticket-panel-investigate" role="tabpanel" aria-labelledby="ticket-tab-investigate" hidden={tab !== "investigate"}>
+              {tab === "investigate" ? <StartInvestigation ticketId={ticket.id} title={ticket.title} /> : null}
+            </div>
 
-            {tab === "overview" ? (
-              <div role="tabpanel">
+            <div id="ticket-panel-overview" role="tabpanel" aria-labelledby="ticket-tab-overview" hidden={tab !== "overview"}>
+                <TicketBrief ticket={ticket} openHistory={() => {
+                  selectTab("history");
+                  tabButtons.current.history?.focus();
+                }} />
                 <article className="hd-panel">
                   <h2>Reported problem</h2>
                   <div className="hd-paper">{ticket.description}</div>
@@ -156,9 +167,9 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
                     ))}
                   </div>
                 </article>
-              </div>
-            ) : (
-              <div role="tabpanel">
+            </div>
+            <div id="ticket-panel-history" role="tabpanel" aria-labelledby="ticket-tab-history" hidden={tab !== "history"} tabIndex={0}>
+              {tab === "history" ? (
                 <article className="hd-panel">
                   <h2>Ticket events</h2>
                   {ticket.events.length === 0 ? (
@@ -179,8 +190,8 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
                     ))
                   )}
                 </article>
-              </div>
-            )}
+              ) : null}
+            </div>
           </>
         ) : null}
       </section>
