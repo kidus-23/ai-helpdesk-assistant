@@ -1,23 +1,18 @@
+import type { Metadata } from "next";
 import { TicketQueue } from "@/components/TicketQueue";
+
+export const metadata: Metadata = { title: "Tickets | Helpdesk Assistant" };
 
 export default function TicketsPage() {
   return (
-    <main id="main-content" className="hd-workspace">
-      <TicketQueue />
-      <section className="hd-canvas">
-        <p className="hd-eyebrow">Assigned work</p>
-        <h1 className="hd-title">Your ticket queue</h1>
+    <main id="main-content" className="hd-queue-page">
+      <header className="hd-queue-heading">
+        <h1 className="hd-title">Ticket queue</h1>
         <p className="hd-subtitle">
-          Select a ticket to see its recorded context, source, and freshness.
-          Scope is enforced per request; nothing here is cached outside your assignment.
+          Find your assigned work, spot urgent tickets, and check how current the records are.
         </p>
-        <div className="hd-empty">
-          <p>
-            <span className="hd-desktop-only">Use the list on the left to open a ticket.</span>
-            <span className="hd-mobile-only">Select a ticket from the list above.</span>
-          </p>
-        </div>
-      </section>
+      </header>
+      <TicketQueue full />
     </main>
   );
 }

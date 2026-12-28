@@ -60,7 +60,7 @@ export function TicketOverview({ ticketId }: { ticketId: string }) {
 
   return (
     <main id="main-content" className="hd-workspace">
-      <TicketQueue />
+      <TicketQueue currentTicketId={ticketId} />
       <section className="hd-canvas" aria-live="polite">
         {error ? (
           <div className="hd-error" role="alert">

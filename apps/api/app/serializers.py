@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from sqlalchemy.orm import Session
-
 from contracts import (
     AuthorizationDecision,
     Provenance,
@@ -16,7 +14,6 @@ from policy import freshness_status
 from .config import get_settings
 from .db import as_utc
 from .models import Ticket
-from .security import allowed_ticket_ids, authorization_for
 from services.security.crypto import decrypt_field
 
 
@@ -33,16 +30,6 @@ def _provenance(ticket: Ticket) -> Provenance:
     )
 
 
-def _decision(db: Session, ticket: Ticket, user) -> AuthorizationDecision:
-    permitted = ticket.id in allowed_ticket_ids(db, user)
-    reason = (
-        "subject assignment or team grant"
-        if permitted
-        else "no active grant for principal"
-    )
-    return authorization_for(user, permitted, reason)
-
-
 def _freshness(ticket: Ticket) -> str:
     return freshness_status(
         as_utc(ticket.source_updated_at),
@@ -51,7 +38,7 @@ def _freshness(ticket: Ticket) -> str:
     )
 
 
-def ticket_summary(db: Session, ticket: Ticket, user) -> TicketSummary:
+def ticket_summary(ticket: Ticket, decision: AuthorizationDecision) -> TicketSummary:
     return TicketSummary(
         id=str(ticket.id),
         source_ticket_id=ticket.source_ticket_id,
@@ -65,11 +52,11 @@ def ticket_summary(db: Session, ticket: Ticket, user) -> TicketSummary:
         cached_at=as_utc(ticket.cached_at),
         freshness_status=_freshness(ticket),
         provenance=_provenance(ticket),
-        authorization_decision=_decision(db, ticket, user),
+        authorization_decision=decision,
     )
 
 
-def ticket_detail(db: Session, ticket: Ticket, user) -> TicketDetail:
+def ticket_detail(ticket: Ticket, decision: AuthorizationDecision) -> TicketDetail:
     events = [
         TicketEvent(
             id=str(event.id),
@@ -82,7 +69,7 @@ def ticket_detail(db: Session, ticket: Ticket, user) -> TicketDetail:
         for event in sorted(ticket.events, key=lambda item: item.occurred_at)
     ]
     return TicketDetail(
-        **ticket_summary(db, ticket, user).model_dump(),
+        **ticket_summary(ticket, decision).model_dump(),
         description=decrypt_field(ticket.description) or "",
         raw_fields=ticket.raw_fields or {},
         events=events,

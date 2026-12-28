@@ -1,3 +1,25 @@
+from sqlalchemy import event
+
+from apps.api.app.db import engine
+
+
+def test_queue_uses_one_scoped_ticket_read(client):
+    reads = []
+
+    def record(conn, cursor, statement, parameters, context, executemany):
+        if statement.startswith("SELECT") and "ticket" in statement.lower():
+            reads.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        response = client.get("/api/v1/tickets", headers={"X-Demo-User": "kidus"})
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+    assert response.status_code == 200
+    assert len(response.json()) > 1
+    assert len(reads) == 1
+
+
 def _ids(response):
     return {item["source_ticket_id"] for item in response.json()}
 

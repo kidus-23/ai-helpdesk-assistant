@@ -1,23 +1,24 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { handleCallback } from "@/lib/auth";
 
 export default function AuthCallback() {
-  const router = useRouter();
+  const started = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     handleCallback()
-      .then(() => router.replace("/tickets"))
+      .then(() => window.location.replace("/tickets"))
       .catch((cause: unknown) => {
         setError(cause instanceof Error ? cause.message : "Sign-in failed.");
       });
-  }, [router]);
+  }, []);
 
   return (
-    <main className="hd-workspace">
+    <main id="main-content" className="hd-workspace">
       <section className="hd-canvas" style={{ gridColumn: "1 / -1" }}>
         <p className="hd-eyebrow">Microsoft 365</p>
         <h1 className="hd-title">Completing sign-in…</h1>

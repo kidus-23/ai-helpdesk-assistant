@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, Fragment, useContext, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import {
   getDisplayClaims,
   getIdToken,
@@ -16,6 +17,7 @@ interface IdentityContextValue {
   user: string;
   displayName: string;
   authMode: "development" | "oidc";
+  ready: boolean;
   setUser: (value: string) => void;
   signIn: () => void;
   signOut: () => void;
@@ -25,6 +27,7 @@ const IdentityContext = createContext<IdentityContextValue>({
   user: "kidus",
   displayName: "Kidus",
   authMode: "development",
+  ready: false,
   setUser: () => undefined,
   signIn: () => undefined,
   signOut: () => undefined,
@@ -34,6 +37,7 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
   const [user, setUserState] = useState<string>("kidus");
   const [displayName, setDisplayName] = useState("Kidus");
   const [authMode, setAuthMode] = useState<"development" | "oidc">("development");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     try {
@@ -51,6 +55,8 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {
       // Storage may be unavailable; the default identity still works.
+    } finally {
+      setReady(true);
     }
   }, []);
 
@@ -78,11 +84,31 @@ export function IdentityProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <IdentityContext.Provider
-      value={{ user, displayName, authMode, setUser, signIn, signOut }}
+      value={{ user, displayName, authMode, ready, setUser, signIn, signOut }}
     >
       {children}
     </IdentityContext.Provider>
   );
+}
+
+export function IdentityContent({ children }: { children: React.ReactNode }) {
+  const { user, authMode, ready, signIn } = useIdentity();
+  const pathname = usePathname();
+  if (!ready) {
+    return <main id="main-content" className="hd-canvas" role="status">Loading workspace…</main>;
+  }
+  if (isAuthConfigured() && authMode !== "oidc" && pathname !== "/auth/callback") {
+    return (
+      <main id="main-content" className="hd-canvas">
+        <h1 className="hd-title">Sign in to your workspace</h1>
+        <p className="hd-subtitle">Use your Microsoft account to see your assigned tickets and investigations.</p>
+        <button className="hd-btn" onClick={signIn}>Sign in with Microsoft</button>
+      </main>
+    );
+  }
+
+  // Reset all page-local records, drafts, and pending results when identity changes.
+  return <Fragment key={`${authMode}:${user}`}>{children}</Fragment>;
 }
 
 export function useIdentity(): IdentityContextValue {

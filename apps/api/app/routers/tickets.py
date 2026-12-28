@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
 from contracts import Principal, TicketDetail, TicketSummary
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from ..audit import emit
 from ..auth import require_permission
 from ..db import get_db
 from ..errors import AppError
 from ..models import Ticket
-from ..security import allowed_ticket_ids
+from ..security import authorized_tickets, authorization_for
 from ..serializers import ticket_detail, ticket_summary
 
 router = APIRouter(prefix="/tickets", tags=["tickets"])
@@ -29,11 +29,10 @@ def list_tickets(
     user: Principal = Depends(read_tickets),
     db: Session = Depends(get_db),
 ) -> list[TicketSummary]:
-    allowed = allowed_ticket_ids(db, user)
     tickets = (
-        db.query(Ticket)
-        .filter(Ticket.id.in_(allowed))
-        .order_by(Ticket.source_updated_at.desc())
+        authorized_tickets(db, user)
+        .options(defer(Ticket.description), defer(Ticket.raw_fields))
+        .order_by(Ticket.source_updated_at.desc(), Ticket.id.desc())
         .all()
     )
     emit(
@@ -46,7 +45,8 @@ def list_tickets(
         metadata={"scope_size": len(tickets), "policy": "subject-or-team-grant"},
     )
     db.commit()
-    return [ticket_summary(db, ticket, user) for ticket in tickets]
+    decision = authorization_for(user, True, "subject assignment or team grant")
+    return [ticket_summary(ticket, decision) for ticket in tickets]
 
 
 @router.get("/{ticket_id}", response_model=TicketDetail)
@@ -56,9 +56,8 @@ def get_ticket(
     user: Principal = Depends(read_tickets),
     db: Session = Depends(get_db),
 ) -> TicketDetail:
-    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
-    allowed = allowed_ticket_ids(db, user)
-    if ticket is None or ticket.id not in allowed:
+    ticket = authorized_tickets(db, user).filter(Ticket.id == ticket_id).first()
+    if ticket is None:
         emit(
             db,
             correlation_id=_correlation(request),
@@ -75,6 +74,8 @@ def get_ticket(
             status_code=404,
         )
 
+    decision = authorization_for(user, True, "subject assignment or team grant")
+    detail = ticket_detail(ticket, decision)
     emit(
         db,
         correlation_id=_correlation(request),
@@ -82,7 +83,7 @@ def get_ticket(
         action="ticket.read",
         resource=f"ticket:{ticket.source_ticket_id}",
         decision="allowed",
-        metadata={"freshness": ticket_summary(db, ticket, user).freshness_status},
+        metadata={"freshness": detail.freshness_status},
     )
     db.commit()
-    return ticket_detail(db, ticket, user)
+    return detail

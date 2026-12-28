@@ -78,11 +78,12 @@ python -m venv .venv
 pip install -r requirements.txt
 
 $env:PYTHONPATH = ".;packages/contracts;packages/policy;services;apps/api"
+$env:DEMO_MODE = "true"
 $env:FIELD_ENCRYPTION_KEY = "<base64 of 32 random bytes>"
 python -m uvicorn apps.api.app.main:app --reload --port 8000
 ```
 
-On macOS or Linux, use `export PYTHONPATH=".:packages/contracts:packages/policy:services:apps/api"` instead of the PowerShell line. Generate an encryption key with:
+On macOS or Linux, use `source .venv/bin/activate`, `export PYTHONPATH=".:packages/contracts:packages/policy:services:apps/api"` and `export DEMO_MODE=true`. Set `FIELD_ENCRYPTION_KEY` with `export` instead of `$env:`. Generate a key once and reuse it for the same local database:
 
 ```bash
 python -c "import os,base64; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
@@ -92,22 +93,23 @@ In a second terminal:
 
 ```bash
 cd apps/web
-npm install
+npm ci
 npm run dev
 ```
 
-Open `http://localhost:3000`. The header switcher offers `kidus` and `maya`, two employees with different ticket scopes, and `admin`, who can import files and read audit views. All requests carry `X-Demo-User` while `AUTH_ENABLED` is false. Set `AUTH_ENABLED=true` and the Microsoft app registration values to require real sign-in.
+Open `http://localhost:3000`. The header switcher offers `kidus` and `maya`, two employees with different ticket scopes, and `admin`, who can import files and read audit views. Demo sign-in requires `DEMO_MODE=true` on the local API. For Microsoft sign-in, disable demo mode and set `AUTH_ENABLED=true` with the Microsoft app registration values.
 
 Run the checks with:
 
 ```bash
-pytest -v                              # 120 backend tests
-cd apps/web && npm test -- --run        # 8 frontend tests
-cd apps/web && npm run lint
-cd apps/web && npm run build
+python -m pytest
+cd apps/web
+npm test -- --run
+npm run lint
+npm run build
 ```
 
-For the full stack in containers, copy `.env.example` to `.env`, fill in the secrets, and run `docker compose up -d --build`. See [docs/runbooks/local-development.md](docs/runbooks/local-development.md).
+For the full local demo stack in containers, copy `.env.example` to `.env`, fill in the local secrets, set `DEMO_MODE=true` and `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000`, then run `docker compose up -d --build`. See [docs/runbooks/local-development.md](docs/runbooks/local-development.md).
 
 ## How it was built
 
