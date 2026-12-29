@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
+from collections import defaultdict
+
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
@@ -20,9 +22,10 @@ from apps.api.app.models import (
     Ticket,
     User,
 )
-from apps.api.app.security import allowed_ticket_ids
+from apps.api.app.security import authorized_tickets
 from contracts import (
     AuthorizationDecision,
+    EvidenceCard,
     Investigation as InvestigationContract,
     InvestigationStep as StepContract,
     Principal,
@@ -90,16 +93,11 @@ def _step_contract(step: InvestigationStep) -> StepContract:
     )
 
 
-def _suggestion_contract(db: Session, suggestion: Suggestion) -> SuggestionContract:
-    evidence = (
-        db.query(SuggestionEvidence)
-        .filter(SuggestionEvidence.suggestion_id == suggestion.id)
-        .all()
-    )
+def _suggestion_contract(
+    suggestion: Suggestion, evidence: list[SuggestionEvidence]
+) -> SuggestionContract:
     cards = []
     for item in evidence:
-        from contracts import EvidenceCard
-
         cards.append(
             EvidenceCard(
                 entity_type=item.entity_type,
@@ -140,6 +138,15 @@ def investigation_contract(db: Session, investigation: Investigation) -> Investi
         .order_by(Suggestion.rank)
         .all()
     )
+    evidence_by_suggestion: dict[int, list[SuggestionEvidence]] = defaultdict(list)
+    if suggestions:
+        evidence = (
+            db.query(SuggestionEvidence)
+            .filter(SuggestionEvidence.suggestion_id.in_([item.id for item in suggestions]))
+            .order_by(SuggestionEvidence.id)
+        )
+        for item in evidence:
+            evidence_by_suggestion[item.suggestion_id].append(item)
     return InvestigationContract(
         id=str(investigation.id),
         ticket_id=str(investigation.ticket_id),
@@ -147,7 +154,7 @@ def investigation_contract(db: Session, investigation: Investigation) -> Investi
         symptoms=investigation.symptoms or "",
         environment=investigation.environment or "",
         steps=[_step_contract(step) for step in steps],
-        suggestions=[_suggestion_contract(db, item) for item in suggestions],
+        suggestions=[_suggestion_contract(item, evidence_by_suggestion[item.id]) for item in suggestions],
         started_at=as_utc(investigation.started_at),
         updated_at=as_utc(investigation.updated_at),
         closed_at=as_utc(investigation.closed_at),
@@ -162,8 +169,8 @@ def start_investigation(
     symptoms: str,
     environment: str,
 ) -> InvestigationContract:
-    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
-    if ticket is None or ticket_id not in allowed_ticket_ids(db, user):
+    ticket = authorized_tickets(db, user).filter(Ticket.id == ticket_id).first()
+    if ticket is None:
         raise AppError(
             "TICKET_NOT_FOUND",
             "The ticket does not exist or is outside your assignment scope.",
